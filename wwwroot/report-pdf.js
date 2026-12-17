@@ -494,94 +494,57 @@
       y += 10;
     }
 
-    // Dedicated signature & stamp box at the bottom of the final page
-    const SIG_H = 195;
-    if (y + SIG_H + 10 > BOTTOM_LIMIT) {
+    // Minimalist medical-documentation signature & stamp area directly below the end of text
+    const SIG_H = 112;
+    if (y + SIG_H + 14 > BOTTOM_LIMIT) {
       createPage(false);
     }
-    const sigY = Math.max(y + 12, BOTTOM_LIMIT - SIG_H);
+    const sigY = y + 14;
+    const lineY = sigY + 72;
 
-    // Outer frame
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(M, sigY, CONTENT_W, SIG_H);
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(M, sigY, CONTENT_W, SIG_H);
+    // Left: Place & Date dotted line
+    const leftX1 = M;
+    const leftW = 215;
+    const leftX2 = leftX1 + leftW;
 
-    // Header strip of signature box
-    ctx.fillStyle = TINT;
-    ctx.fillRect(M + 1, sigY + 1, CONTENT_W - 2, 26);
-    ctx.fillStyle = NAVY;
-    ctx.font = `700 11.5px ${FONT_FAMILY}`;
-    ctx.fillText('POTWIERDZENIE ZGŁOSZENIA — PODPIS I PIECZĄTKA LEKARZA ZGŁASZAJĄCEGO', M + 12, sigY + 18);
-
-    // Vertical divider between Date/Place (left) and Stamp/Signature (right)
-    const splitX = M + Math.round(CONTENT_W * 0.36);
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#666666';
+    ctx.lineWidth = 0.9;
+    ctx.setLineDash([1.5, 2.5]);
     ctx.beginPath();
-    ctx.moveTo(splitX, sigY + 27);
-    ctx.lineTo(splitX, sigY + SIG_H - 34);
+    ctx.moveTo(leftX1, lineY);
+    ctx.lineTo(leftX2, lineY);
     ctx.stroke();
 
-    // Left column: Place and Date
-    ctx.fillStyle = SOFT;
-    ctx.font = `600 10px ${FONT_FAMILY}`;
-    ctx.fillText('Miejscowość i data', M + 14, sigY + 46);
+    // Right: Doctor stamp & signature dotted line (ample blank space above for physical stamp)
+    const rightW = 290;
+    const rightX2 = W - M;
+    const rightX1 = rightX2 - rightW;
 
-    ctx.strokeStyle = '#7e8899';
-    ctx.setLineDash([2, 3]);
     ctx.beginPath();
-    ctx.moveTo(M + 14, sigY + 114);
-    ctx.lineTo(splitX - 16, sigY + 114);
+    ctx.moveTo(rightX1, lineY);
+    ctx.lineTo(rightX2, lineY);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const subDate = formatDateOnly(item.createdUtc);
-    ctx.fillStyle = SOFT;
-    ctx.font = `400 9.5px ${FONT_FAMILY}`;
-    ctx.fillText(subDate ? `Data zgłoszenia: ${subDate}` : 'Data: ........ / ........ / ............', M + 14, sigY + 132);
+    // Small centered captions underneath each line (standard medical documentation style)
+    ctx.fillStyle = '#555555';
+    ctx.font = `400 9px ${FONT_FAMILY}`;
+    const leftCaption = 'miejscowość, data';
+    ctx.fillText(leftCaption, leftX1 + (leftW - ctx.measureText(leftCaption).width) / 2, lineY + 14);
 
-    // Right column: Doctor Stamp & Handwritten Signature Box
-    ctx.fillStyle = SOFT;
-    ctx.font = `600 10px ${FONT_FAMILY}`;
-    ctx.fillText('Pieczątka i czytelny podpis lekarza zgłaszającego', splitX + 16, sigY + 46);
+    const rightCaption = 'pieczątka i podpis lekarza';
+    ctx.fillText(rightCaption, rightX1 + (rightW - ctx.measureText(rightCaption).width) / 2, lineY + 14);
 
-    const stampX = splitX + 16;
-    const stampY = sigY + 55;
-    const stampW = W - M - 16 - stampX;
-    const stampH = 96;
-    ctx.fillStyle = '#fbfcfe';
-    ctx.fillRect(stampX, stampY, stampW, stampH);
-    ctx.strokeStyle = '#9aa4b5';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.strokeRect(stampX, stampY, stampW, stampH);
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = '#a0a8b6';
-    ctx.font = `italic 10px ${FONT_FAMILY}`;
-    const placeholder = 'Miejsce na pieczątkę lekarską i podpis';
-    ctx.fillText(placeholder, stampX + (stampW - ctx.measureText(placeholder).width) / 2, stampY + stampH / 2 + 4);
-
-    // Bottom doctor details bar inside the signature frame
-    const infoBarY = sigY + SIG_H - 34;
-    ctx.fillStyle = '#f5f7fb';
-    ctx.fillRect(M + 1, infoBarY, CONTENT_W - 2, 33);
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(M, infoBarY);
-    ctx.lineTo(W - M, infoBarY);
-    ctx.stroke();
-
-    const clinical = parseClinical(item) || {};
-    const doctorName = [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—';
-    const doctorCentre = clinical.senderCentre ? `   |   Ośrodek: ${clinical.senderCentre}` : '';
-    const doctorPwz = item.senderPwz ? `   |   PWZ: ${item.senderPwz}` : '   |   PWZ: .........................';
-    ctx.fillStyle = INK;
-    ctx.font = `600 10px ${FONT_FAMILY}`;
-    ctx.fillText(`Lekarz zgłaszający: ${doctorName}${doctorCentre}${doctorPwz}`, M + 14, infoBarY + 20);
+    const doctorParts = [
+      [item.senderFirst, item.senderLast].filter(Boolean).join(' '),
+      item.senderPwz ? `PWZ ${item.senderPwz}` : ''
+    ].filter(Boolean);
+    if (doctorParts.length) {
+      const docLine = doctorParts.join(', ');
+      ctx.fillStyle = '#777777';
+      ctx.font = `400 8.5px ${FONT_FAMILY}`;
+      ctx.fillText(docLine, rightX1 + (rightW - ctx.measureText(docLine).width) / 2, lineY + 27);
+    }
 
     // Add consistent page footer with page numbers to every page
     const totalPages = canvases.length;
@@ -692,47 +655,40 @@
       sheet.append(sec);
     }
 
-    // Doctor signature & stamp block for direct print
+    // Minimalist medical-documentation signature & stamp area for direct print
     const sig = document.createElement('section');
     sig.className = 'ps-signature';
-    const sh = document.createElement('h2');
-    sh.textContent = 'Potwierdzenie zgłoszenia — podpis i pieczątka lekarza zgłaszającego';
-    const grid = document.createElement('div');
-    grid.className = 'ps-sig-grid';
 
     const left = document.createElement('div');
-    left.className = 'ps-sig-date';
-    const dlbl = document.createElement('div');
-    dlbl.className = 'ps-sig-label';
-    dlbl.textContent = 'Miejscowość i data';
+    left.className = 'ps-sig-left';
     const dline = document.createElement('div');
     dline.className = 'ps-sig-line';
-    const dhint = document.createElement('small');
-    const subDate = formatDateOnly(item.createdUtc);
-    dhint.textContent = subDate ? `Data zgłoszenia: ${subDate}` : '';
-    left.append(dlbl, dline, dhint);
+    const dcap = document.createElement('div');
+    dcap.className = 'ps-sig-caption';
+    dcap.textContent = 'miejscowość, data';
+    left.append(dline, dcap);
 
     const right = document.createElement('div');
-    right.className = 'ps-sig-stamp';
-    const slbl = document.createElement('div');
-    slbl.className = 'ps-sig-label';
-    slbl.textContent = 'Pieczątka i czytelny podpis lekarza zgłaszającego';
-    const box = document.createElement('div');
-    box.className = 'ps-stamp-box';
-    box.textContent = 'Miejsce na pieczątkę lekarską i podpis';
-    right.append(slbl, box);
+    right.className = 'ps-sig-right';
+    const sline = document.createElement('div');
+    sline.className = 'ps-sig-line';
+    const scap = document.createElement('div');
+    scap.className = 'ps-sig-caption';
+    scap.textContent = 'pieczątka i podpis lekarza';
+    right.append(sline, scap);
 
-    grid.append(left, right);
+    const doctorParts = [
+      [item.senderFirst, item.senderLast].filter(Boolean).join(' '),
+      item.senderPwz ? `PWZ ${item.senderPwz}` : ''
+    ].filter(Boolean);
+    if (doctorParts.length) {
+      const sub = document.createElement('div');
+      sub.className = 'ps-sig-sub';
+      sub.textContent = doctorParts.join(', ');
+      right.append(sub);
+    }
 
-    const clinical = parseClinical(item) || {};
-    const doctorName = [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—';
-    const doctorCentre = clinical.senderCentre ? ` | Ośrodek: ${clinical.senderCentre}` : '';
-    const doctorPwz = item.senderPwz ? ` | PWZ: ${item.senderPwz}` : ' | PWZ: .........................';
-    const info = document.createElement('div');
-    info.className = 'ps-sig-doctor';
-    info.textContent = `Lekarz zgłaszający: ${doctorName}${doctorCentre}${doctorPwz}`;
-
-    sig.append(sh, grid, info);
+    sig.append(left, right);
     sheet.append(sig);
   }
 
