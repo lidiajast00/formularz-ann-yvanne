@@ -1,0 +1,33 @@
+# dev01 0.3.2 lokalny prototyp
+ Otwórz PowerShell w Projects\dev01.
+ 
+    dotnet build
+    powershell -NoProfile -File .\Start-Demo.ps1
+
+Otwórz http://127.0.0.1:5080/ i http://127.0.0.1:5080/staff.html na tym samym komputerze. Hasło z pliku appsettings.Development.json (a gdy go brak: ustawiane przy starcie) dotyczy wspólnego panelu demonstracyjnego. Formularz jest dostępny bez logowania. Nie wystawiaj tej wersji w sieci ani przez tunel. Pięć znaków wystarcza tylko do tej demonstracji.
+
+## Dane
+Domyślnie SQLite w patient-demo.db. Tabela Submissions powstaje przy pierwszym uruchomieniu. Stare wpisy po aktualizacji są kopiowane w transakcji do nowej tabeli, z zachowaniem identyfikatora zgłoszenia i daty. Archiwalna tabela LegacySubmissions_v02 pozostaje w pliku lokalnym. Historyczne dane w niej pozostają, ale aplikacja ich nie wyświetla. PWZ osoby wypełniającej jest opcjonalny. Brak połączenia z NIL. Pusty numer jest zapisywany jako NULL. Podany numer jest widoczny w szczegółach i dołączany do wybranej kopii e-mail. Starszy numer z wersji 0.2 przenosimy do SenderPwz. Plik sql/empty-demo.sqlite to osobna, pusta baza poglądowa. Nie zastępuj nim patient-demo.db.
+
+Każde nowe zgłoszenie tworzy osobny wpis pacjenta. Nie łączymy osób po imieniu i nazwisku. PatientId jest GUID pacjenta, Id to wewnętrzny GUID zgłoszenia. Sequence jest automatycznie nadawanym numerem, prezentowanym jako ZG-000001. Numery są unikalne w obrębie jednej bazy, mogą mieć przerwy. CreatedUtc jest czasem utworzenia nadanym przez aplikację w UTC, wyświetlanym w panelu w czasie lokalnym. Odpowiedzi z formularza PERT są zapisywane jako JSON w kolumnie ClinicalData i widoczne w panelu po rozwinięciu szczegółów zgłoszenia. Istniejąca baza SQLite jest uzupełniana o tę kolumnę przy starcie, a w SQL Server / Azure SQL trzeba ponownie wykonać sql/01-create-test-schema.sql. Adres e-mail pacjenta jest niezależny od adresu odbiorcy powiadomienia.
+
+## SQL Server / Azure SQL
+SSMS jest klientem. Jeśli masz już osobną bazę testową Azure SQL, otwórz ją w SSMS i wykonaj sql/01-create-test-schema.sql. Skrypt tworzy lub rozszerza dbo.Submissions. Jeśli korzystasz z lokalnego silnika SQL Server, możesz najpierw utworzyć bazę skryptem sql/00-local-server.sql. Ten skrypt nie dotyczy Azure. Dla Azure utwórz bazę dev01 w portalu w swojej subskrypcji, sprawdzając koszty, region oraz limity. Schemat nie przenosi danych z SQLite. Aplikacji przydziel tylko SELECT, INSERT i UPDATE do dbo.Submissions. Kontem Entra z odpowiednimi uprawnieniami uruchom z PowerShell:
+
+    $env:ConnectionStrings__AzureSql = 'Server=tcp:TWOJ-SERWER.database.windows.net,1433;Database=dev01;Authentication=Active Directory Interactive;User Id=TWOJ-EMAIL;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;'
+    powershell -NoProfile -File .\Start-Demo.ps1 -UseAzureSql -Gmail
+
+Lokalny SQL Server Express z Windows Authentication (wyłącznie test na tym samym komputerze, dostosuj nazwę instancji):
+
+    $env:ConnectionStrings__AzureSql = 'Server=.\SQLEXPRESS;Database=dev01;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;'
+    powershell -NoProfile -File .\Start-Demo.ps1 -UseAzureSql
+
+Przełącznik -UseAzureSql wybiera sterownik SQL Server. Bez niego aplikacja używa SQLite. Nie podawaj hasła w czacie. Przy wersji testowej kontroluj ostrzeżenia poleceniem dotnet list package --vulnerable --include-transitive. Nie wdrażaj przed usunięciem ostrzeżeń, weryfikacją bezpieczeństwa, uprawnień, audytu i wymagań ochrony danych.
+
+## Hosting testowy w Azure App Service
+Domyślnie aplikacja działa tylko lokalnie. Aby formularz był dostępny dla każdego, kto ma link, ustaw w App Service (Settings > Environment variables):
+
+- Portal__PublicHosting = true
+- Portal__DemoPassword = hasło do panelu personelu, co najmniej 5 znaków. Na publicznym adresie krótkie hasło łatwo odgadnąć, a daje ono dostęp do wszystkich zgłoszeń; przed prawdziwym użyciem ustaw długie
+
+Wyłącz App Service authentication, włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Lista pacjentów zawsze wymaga hasła. Tylko dane fikcyjne.

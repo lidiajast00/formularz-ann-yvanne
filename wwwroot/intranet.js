@@ -1,0 +1,266 @@
+'use strict';
+const $ = id => document.getElementById(id);
+let currentRole = null;
+let currentCases = [];
+
+async function apiRequest(path, method, data) {
+  const r = await fetch('/api/csrf', { cache: 'no-store' });
+  if (!r.ok) throw new Error('Nie można połączyć się z serwerem.');
+  const { token } = await r.json();
+  return fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+    body: data === undefined ? undefined : JSON.stringify(data)
+  });
+}
+
+function formatUtc(iso) {
+  if (!iso) return '—';
+  const normalized = iso.endsWith('Z') ? iso : iso + 'Z';
+  return new Date(normalized).toLocaleString('en-GB');
+}
+
+function showLogin() {
+  currentRole = null;
+  currentCases = [];
+  $('intranet-cases').replaceChildren();
+  $('intranet-login-panel').hidden = false;
+  $('intranet-dashboard').hidden = true;
+  $('intranet-logout').hidden = true;
+}
+
+function showDashboard(role) {
+  currentRole = role;
+  $('intranet-login-panel').hidden = true;
+  $('intranet-dashboard').hidden = false;
+  $('intranet-logout').hidden = false;
+  const isAdmin = role === 'Admin';
+  $('unlock-panel').hidden = isAdmin;
+  $('admin-panel-shortcut').hidden = !isAdmin;
+  $('intranet-role-note').textContent = isAdmin
+    ? 'Zalogowano jako Administrator — masz dostęp do wszystkich zgłoszeń i możesz odpowiadać zgłaszającym.'
+    : 'Widok zgłaszającego (RLS) — widzisz wyłącznie odblokowane przez siebie zgłoszenia (tylko do odczytu).';
+}
+
+function renderCases() {
+  const host = $('intranet-cases');
+  host.replaceChildren();
+  if (!currentCases.length) {
+    const empty = document.createElement('p');
+    empty.className = 'quiet';
+    empty.textContent = 'Brak zgłoszeń do wyświetlenia.';
+    host.append(empty);
+    return;
+  }
+
+  for (const c of currentCases) {
+    const card = document.createElement('article');
+    card.className = 'intranet-card';
+
+    const top = document.createElement('div');
+    top.className = 'card-head';
+
+    const titleWrap = document.createElement('div');
+    const title = document.createElement('h2');
+    title.textContent = `${c.number} — ${c.firstName} ${c.lastName}`;
+    const sub = document.createElement('p');
+    sub.className = 'quiet';
+    sub.textContent = `GUID: ${c.patientId} • Zgłoszono: ${formatUtc(c.createdUtc)}`;
+    titleWrap.append(title, sub);
+
+    const badge = document.createElement('span');
+    badge.className = 'status-pill';
+    badge.textContent = c.status;
+
+    top.append(titleWrap, badge);
+
+    const responseBox = document.createElement('div');
+    responseBox.className = 'response-box ' + (c.consultationResponse ? 'answered' : 'pending');
+
+    const rHeading = document.createElement('h3');
+    rHeading.textContent = currentRole === 'Admin'
+      ? 'Odpowiedź dla zgłaszającego (Intranet)'
+      : 'Odpowiedź administratora (tylko do odczytu)';
+    responseBox.append(rHeading);
+
+    if (c.consultationResponse) {
+      const rMeta = document.createElement('p');
+      rMeta.className = 'quiet';
+      rMeta.textContent = 'Zaktualizowano: ' + formatUtc(c.consultationUpdatedUtc);
+      const rText = document.createElement('div');
+      rText.className = 'response-text';
+      rText.textContent = c.consultationResponse;
+      responseBox.append(rMeta, rText);
+    } else {
+      const wait = document.createElement('p');
+      wait.className = 'quiet';
+      wait.textContent = 'Oczekuje na odpowiedź administratora.';
+      responseBox.append(wait);
+    }
+
+    // Reporters have strictly read-only access; only Admins can write/edit a response
+    if (currentRole === 'Admin' && c.id) {
+      const editor = document.createElement('div');
+      editor.className = 'admin-inline-reply';
+      const area = document.createElement('textarea');
+      area.rows = 4;
+      area.maxLength = 8000;
+      area.placeholder = 'Wpisz odpowiedź dla osoby zgłaszającej…';
+      area.value = c.consultationResponse || '';
+      const actions = document.createElement('div');
+      actions.className = 'reply-actions';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.textContent = 'Zapisz odpowiedź';
+      const saveDoneBtn = document.createElement('button');
+      saveDoneBtn.type = 'button';
+      saveDoneBtn.className = 'secondary';
+      saveDoneBtn.textContent = 'Zapisz i oznacz jako Obsłużone';
+      const msg = document.createElement('p');
+      msg.className = 'message';
+      msg.setAttribute('role', 'status');
+
+      async function saveReply(newStatus) {
+        saveBtn.disabled = true;
+        saveDoneBtn.disabled = true;
+        msg.textContent = '';
+        msg.classList.remove('error');
+        try {
+          const res = await apiRequest(
+            '/api/staff/submissions/' + encodeURIComponent(c.id) + '/consultation',
+            'PUT',
+            { consultationResponse: area.value, status: newStatus }
+          );
+          if (res.status === 401 || res.status === 403) { showLogin(); return; }
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.message || 'Nie udało się zapisać odpowiedzi.');
+          c.consultationResponse = body.consultationResponse;
+          c.consultationUpdatedUtc = body.consultationUpdatedUtc;
+          c.status = body.status || c.status;
+          renderCases();
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.classList.add('error');
+        } finally {
+          saveBtn.disabled = false;
+          saveDoneBtn.disabled = false;
+        }
+      }
+
+      saveBtn.onclick = () => saveReply(null);
+      saveDoneBtn.onclick = () => saveReply('Obsłużone');
+      actions.append(saveBtn, saveDoneBtn);
+      editor.append(area, actions, msg);
+      responseBox.append(editor);
+    }
+
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Podgląd treści zgłoszenia';
+    const desc = document.createElement('div');
+    desc.className = 'reported-desc';
+    const senderLine = [c.senderFirst, c.senderLast].filter(Boolean).join(' ');
+    desc.textContent = (senderLine ? `Zgłaszający: ${senderLine}
+
+` : '') + (c.description || '—');
+    details.append(summary, desc);
+
+    card.append(top, responseBox, details);
+    host.append(card);
+  }
+}
+
+async function loadCases() {
+  $('intranet-message').textContent = '';
+  $('intranet-message').classList.remove('error');
+  try {
+    const r = await fetch('/api/intranet/cases', { cache: 'no-store' });
+    if (r.status === 401 || r.status === 403) {
+      showLogin();
+      return;
+    }
+    if (!r.ok) throw new Error('Nie udało się pobrać zgłoszeń z Intranetu.');
+    const data = await r.json();
+    currentCases = data.cases || [];
+    showDashboard(data.role);
+    renderCases();
+  } catch (err) {
+    if ($('intranet-dashboard').hidden) {
+      showLogin();
+      $('intranet-login-message').textContent = err.message;
+    } else {
+      $('intranet-message').textContent = err.message;
+      $('intranet-message').classList.add('error');
+    }
+  }
+}
+
+$('intranet-login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('intranet-login-message');
+  msg.textContent = '';
+  msg.classList.remove('error');
+  const btn = $('intranet-login-btn');
+  btn.disabled = true;
+  try {
+    const f = e.currentTarget;
+    const r = await apiRequest('/api/intranet/login', 'POST', {
+      patientId: f.elements.patientId.value.trim(),
+      password: f.elements.password.value
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error(r.status === 429
+        ? 'Za dużo prób logowania. Poczekaj minutę.'
+        : (body.message || 'Nieprawidłowy GUID pacjenta lub hasło.'));
+    }
+    f.reset();
+    await loadCases();
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.classList.add('error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('unlock-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('unlock-message');
+  msg.textContent = '';
+  msg.classList.remove('error');
+  const btn = $('unlock-btn');
+  btn.disabled = true;
+  try {
+    const f = e.currentTarget;
+    const r = await apiRequest('/api/intranet/unlock', 'POST', {
+      patientId: f.elements.patientId.value.trim(),
+      password: f.elements.password.value
+    });
+    if (r.status === 401 && !currentRole) { showLogin(); return; }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error(r.status === 429
+        ? 'Za dużo prób. Poczekaj minutę.'
+        : (body.message || 'Nieprawidłowy GUID pacjenta lub hasło.'));
+    }
+    f.reset();
+    msg.textContent = `Odblokowano zgłoszenie ${body.number || ''}.`.trim();
+    await loadCases();
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.classList.add('error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('intranet-logout').addEventListener('click', async () => {
+  try {
+    await apiRequest('/api/logout', 'POST');
+  } catch {}
+  showLogin();
+});
+
+$('intranet-refresh').addEventListener('click', loadCases);
+loadCases();

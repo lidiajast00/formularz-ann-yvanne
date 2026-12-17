@@ -1,0 +1,36 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+.env
+appsettings.Local.json
+
+# Build
+bin/
+obj/
+.vs/
+
+# Databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.mdf
+*.ldf
+*.bak
+
+# Secrets
+.env
+.env.*
+appsettings*.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# Logs and backups
+*.log
+*.zip
+backup/
+backups/

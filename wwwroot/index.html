@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>formularz anny:) — nowe zgłoszenie</title><link rel="stylesheet" href="/styles.css"><script defer src="/public.js"></script></head>
+<body><header class="top"><a class="brand" href="/">formularz anny:)<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Intranet (Sprawdź konsultację)</a><a href="/staff.html" class="link panel-link">Panel administratora</a></div></header>
+<main class="public-layout">
+<h1>Zgłoszenie pacjenta</h1>
+<p class="quiet">Wersja testowa. Wpisuj wyłącznie fikcyjne dane.</p>
+<form id="submission" method="post" autocomplete="off">
+<div class="data">
+<fieldset><legend>Dane pacjenta</legend><div class="stack">
+<label class="check"><input id="unknownPatient" type="checkbox">Pacjent NN</label>
+<div class="fields"><fieldset id="patientDetails">
+<label>Imię<input name="firstName" maxlength="100" required></label><label>Nazwisko<input name="lastName" maxlength="100" required></label>
+<label>Telefon <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
+<label>Data urodzenia<input name="birthDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label></fieldset>
+<fieldset><legend>Płeć</legend><div class="choices"><label><input name="sex" type="radio" value="kobieta">Kobieta</label><label><input name="sex" type="radio" value="mężczyzna">Mężczyzna</label></div></fieldset>
+<label>Data przyjęcia<input name="admissionDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+</div></div></fieldset>
+<fieldset><legend>AngioCT</legend><div class="stack">
+<label class="check"><input id="ctNotDone" name="ctNotDone" type="checkbox" value="true">Nie wykonano angioCT</label>
+<label>Data rozpoznania w angioCT<input id="ctDate" name="ctDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+<fieldset id="ctFindings"><legend>Lokalizacja zatoru <small>(min. 1 pole dla każdej strony)</small></legend><div class="stack">
+<label class="check"><input name="saddleEmbolus" type="checkbox" value="true">Zator jeździec</label>
+<div class="fields">
+<fieldset data-side="rpa"><legend>RPA</legend>
+<label class="check"><input name="rpa" type="checkbox" value="centralnie">Centralnie</label>
+<label class="check"><input name="rpa" type="checkbox" value="płatowe">Tt. płatowe</label>
+<label class="check"><input name="rpa" type="checkbox" value="segmentalne">Tt. segmentalne</label>
+<label class="check"><input name="rpa" type="checkbox" value="subsegmentalne">Tt. subsegmentalne</label>
+<label class="check"><input name="rpa" type="checkbox" value="brak">Brak</label></fieldset>
+<fieldset data-side="lpa"><legend>LPA</legend>
+<label class="check"><input name="lpa" type="checkbox" value="centralnie">Centralnie</label>
+<label class="check"><input name="lpa" type="checkbox" value="płatowe">Tt. płatowe</label>
+<label class="check"><input name="lpa" type="checkbox" value="segmentalne">Tt. segmentalne</label>
+<label class="check"><input name="lpa" type="checkbox" value="subsegmentalne">Tt. subsegmentalne</label>
+<label class="check"><input name="lpa" type="checkbox" value="brak">Brak</label></fieldset>
+</div></div></fieldset>
+</div></fieldset>
+<fieldset><legend>Echokardiografia</legend><div class="stack">
+<label class="check"><input id="echoNotDone" name="echoNotDone" type="checkbox" value="true">Nie wykonano</label>
+<fieldset id="echoDetails"><div class="fields">
+<label>Data badania<input name="echoDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+<fieldset><legend>RV/LV &gt;1</legend><div class="choices"><label><input name="rvLvOver1" type="radio" value="tak">Tak</label><label><input name="rvLvOver1" type="radio" value="nie">Nie</label></div></fieldset>
+<fieldset><legend>Objaw McConnella</legend><div class="choices"><label><input name="mcConnell" type="radio" value="tak">Tak</label><label><input name="mcConnell" type="radio" value="nie">Nie</label></div></fieldset>
+<fieldset><legend>D-shape LK</legend><div class="choices"><label><input name="dShape" type="radio" value="tak">Tak</label><label><input name="dShape" type="radio" value="nie">Nie</label></div></fieldset>
+<label>RVID <small>(mm)</small><input name="rvid" type="number" min="0" step="any"></label>
+<label>TAPSE <small>(mm)</small><input name="tapse" type="number" min="0" step="any"></label>
+<label>AccT <small>(ms)</small><input name="acct" type="number" min="0" step="any"></label>
+<label>LVEF <small>(%)</small><input name="lvef" type="number" min="0" max="100" step="any"></label>
+</div></fieldset>
+</div></fieldset>
+<fieldset><legend>Stan kliniczny</legend><div class="fields">
+<fieldset><legend>Hipotensja</legend><div class="choices"><label><input name="hypotension" type="radio" value="tak">Tak</label><label><input name="hypotension" type="radio" value="nie">Nie</label></div></fieldset>
+<fieldset><legend>Aminy presyjne</legend><div class="choices"><label><input name="pressors" type="radio" value="tak">Tak</label><label><input name="pressors" type="radio" value="nie">Nie</label></div></fieldset>
+<fieldset id="pressorDetails" class="wide nested" hidden disabled><div class="stack"><div id="pressorRows" class="stack">
+<div class="fields pressor"><label>Amina<input data-pressor="name" maxlength="100" placeholder="Nazwa aminy"></label><label>Stężenie<input data-pressor="concentration" maxlength="100"></label><label>Przepływ <small>(ml/h)</small><input data-pressor="flow" type="number" min="0" step="any"></label><button type="button" class="secondary" data-remove hidden>Usuń</button></div></div>
+<button type="button" class="secondary" id="addPressor">+ Dodaj kolejną aminę</button></div></fieldset>
+<label>HR <small>(/min)</small><input name="heartRate" type="number" min="0" max="999" step="1"></label>
+<fieldset><legend>Rytm</legend>
+<label class="check"><input name="heartRhythm" type="checkbox" value="zatokowy">Zatokowy</label>
+<label class="check"><input name="heartRhythm" type="checkbox" value="migotanie przedsionków">Migotanie przedsionków</label>
+<div class="other"><label class="check"><input id="rhythmOther" name="heartRhythm" type="checkbox" value="inne">Inne:</label><input name="heartRhythmOther" maxlength="100" aria-label="Inny rytm" disabled></div></fieldset>
+<fieldset><legend>Niewydolność oddechowa</legend><div class="choices"><label><input name="respiratoryFailure" type="radio" value="tak">Tak</label><label><input name="respiratoryFailure" type="radio" value="nie">Nie</label></div></fieldset>
+<label>Saturacja <small>(%)</small><input name="saturation" type="number" min="0" max="100" step="any"></label>
+<label>Wsparcie oddechowe<select name="respiratorySupport"><option value="">Nie wybrano</option><option>brak</option><option>wąsy tlenowe</option><option>maska</option><option>maska z rezerwuarem</option><option>HFNOT</option><option>respiratoroterapia</option></select></label>
+<fieldset id="oxygenDetails" hidden disabled><label>Przepływ <small>(l O2/min)</small><input name="oxygenFlow" type="number" min="0" step="any"></label></fieldset>
+<fieldset id="fio2Details" hidden disabled><label>FiO2 <small>(%)</small><input name="fio2" type="number" min="21" max="100" step="any"></label></fieldset>
+</div></fieldset>
+<fieldset><legend>Objawy</legend><div class="stack"><div class="fields checks">
+<label class="check"><input name="symptoms" type="checkbox" value="duszność">Duszność</label>
+<label class="check"><input name="symptoms" type="checkbox" value="omdlenie">Omdlenie</label>
+<label class="check"><input name="symptoms" type="checkbox" value="cechy DVT">Cechy DVT</label>
+<label class="check"><input name="symptoms" type="checkbox" value="ból w klatce piersiowej">Ból w klatce piersiowej</label>
+<label class="check"><input name="symptoms" type="checkbox" value="zaburzenia świadomości">Zaburzenia świadomości</label>
+<label class="check"><input name="symptoms" type="checkbox" value="wstrząs">Wstrząs</label>
+<label class="check wide"><input name="symptoms" type="checkbox" value="hipotensja">Hipotensja (SBP &lt;90 mmHg i/lub MAP &lt;65 mmHg i/lub aminy presyjne)</label>
+<label class="check wide"><input id="cardiacArrest" name="symptoms" type="checkbox" value="NZK">NZK</label></div>
+<fieldset id="arrestDetails" class="nested" hidden disabled><div class="fields">
+<label class="wide">Pierwszy zarejestrowany rytm<select name="arrestRhythm"><option value="">Nie wybrano</option><option>VF</option><option>VT</option><option>asystolia</option><option>PEA</option></select></label>
+<label>Szacowany czas no flow <small>(min)</small><input name="noFlow" type="number" min="0" step="any"></label>
+<label>Szacowany czas low flow <small>(min)</small><input name="lowFlow" type="number" min="0" step="any"></label>
+<label>Liczba defibrylacji<input name="defibrillations" type="number" min="0" step="1"></label>
+<label>Adrenalina <small>(mg)</small><input name="adrenaline" type="number" min="0" step="any"></label></div></fieldset>
+<label>Inne objawy<input name="otherSymptoms" maxlength="1000"></label>
+</div></fieldset>
+<fieldset><legend>Czynniki ryzyka</legend><div class="stack checks">
+<label class="check"><input name="riskFactors" type="checkbox" value="zabieg operacyjny">Zabieg operacyjny w ostatnim czasie</label>
+<label class="check"><input name="riskFactors" type="checkbox" value="uraz">Uraz</label>
+<label class="check"><input name="riskFactors" type="checkbox" value="unieruchomienie">Unieruchomienie</label>
+<label class="check"><input id="activeCancer" name="riskFactors" type="checkbox" value="nowotwór">Aktywna choroba nowotworowa</label>
+<fieldset id="activeCancerDetails" class="nested" hidden disabled><label>Rodzaj nowotworu<input name="cancerType" maxlength="200"></label></fieldset>
+<label class="check"><input name="riskFactors" type="checkbox" value="ciąża lub połóg">Ciąża lub połóg</label>
+<label class="check"><input id="heartFailure" name="riskFactors" type="checkbox" value="niewydolność serca">Przewlekła niewydolność serca</label>
+<label class="check"><input id="copd" name="riskFactors" type="checkbox" value="POChP">POChP</label>
+<label class="check"><input id="kidneyDisease" name="riskFactors" type="checkbox" value="choroba nerek">Przewlekła choroba nerek</label>
+<fieldset id="kidneyDiseaseDetails" class="nested" hidden disabled><label>GFR <small>(ml/min/1,73 m²)</small><input name="gfr" type="number" min="0" step="any"></label></fieldset>
+<label class="check"><input name="riskFactors" type="checkbox" value="ŻChZZ w wywiadzie">Żylna choroba zakrzepowo-zatorowa w wywiadzie</label>
+<label class="check"><input id="kaszub" name="riskFactors" type="checkbox" value="Kaszub">Kaszub</label>
+<div class="other"><label class="check"><input id="riskOther" name="riskFactors" type="checkbox" value="inne">Inne:</label><input name="riskFactorOther" maxlength="500" aria-label="Inny czynnik ryzyka" disabled></div>
+</div></fieldset>
+<label>Leki przyjmowane na stałe<textarea name="regularMedications" rows="4" maxlength="4000" placeholder="Nazwa leku, dawka, dawkowanie…"></textarea></label>
+<fieldset id="riskClassBox"><legend>Klasa ryzyka</legend><div class="choices two">
+<label><input name="riskClass" type="radio" value="niskiego">niskiego</label><label><input name="riskClass" type="radio" value="umiarkowanego-niskiego">umiarkowanego-niskiego</label>
+<label><input name="riskClass" type="radio" value="umiarkowanego-wysokiego">umiarkowanego-wysokiego</label><label><input name="riskClass" type="radio" value="wysokiego">wysokiego</label></div>
+<p id="kaszubNote" class="score" role="status" hidden>Kaszub - pacjent wysokiego ryzyka</p></fieldset>
+<fieldset><legend>sPESI</legend><div class="stack"><div class="fields checks">
+<label class="check auto"><input id="ageOver80" type="checkbox" disabled><span>Wiek &gt;80 lat <small id="ageHint">(liczony z daty urodzenia)</small></span></label>
+<label class="check"><input name="spesi" type="checkbox" value="nowotwór"><span>Nowotwór złośliwy <small hidden>(z czynników ryzyka)</small></span></label>
+<label class="check"><input name="spesi" type="checkbox" value="serce"><span>Przewlekła choroba serca <small hidden>(z czynników ryzyka)</small></span></label>
+<label class="check"><input name="spesi" type="checkbox" value="płuca"><span>Przewlekła choroba płuc <small hidden>(z czynników ryzyka)</small></span></label>
+<label class="check"><input name="spesi" type="checkbox" value="tętno">Tętno ≥110/min</label>
+<label class="check"><input name="spesi" type="checkbox" value="SBP">SBP &lt;100 mmHg</label>
+<label class="check"><input name="spesi" type="checkbox" value="SpO2">SpO2 &lt;90%</label></div>
+<p id="spesiScore" class="score" role="status"></p></div></fieldset>
+<fieldset><legend>Badania laboratoryjne</legend><div class="stack">
+<div class="fields three">
+<label>Troponina<select name="troponinType"><option value="">Nie wybrano</option><option>hsTnI</option><option>hsTnT</option></select></label>
+<label>Wartość troponiny<input name="troponinValue" type="number" min="0" step="any"></label>
+<label>Jednostka<select name="troponinUnit"><option value="">Nie wybrano</option><option>ng/l</option><option>pg/ml</option><option>ng/ml</option></select></label>
+<label>BNP <small>(pg/ml)</small><input name="bnp" type="number" min="0" step="any"></label>
+<label>NTproBNP <small>(pg/ml)</small><input name="ntProBnp" type="number" min="0" step="any"></label>
+<label>Mleczany <small>(mmol/l)</small><input name="lactate" type="number" min="0" step="any"></label></div>
+<fieldset><legend>Gazometria krwi</legend><div class="stack">
+<div class="choices"><label><input name="bloodGasType" type="radio" value="tętnicza">Tętnicza</label><label><input name="bloodGasType" type="radio" value="włośniczkowa">Włośniczkowa</label></div>
+<div class="fields">
+<label>pH<input name="ph" type="number" min="0" max="14" step="any"></label>
+<label>pCO2 <small>(mmHg)</small><input name="pco2" type="number" min="0" step="any"></label>
+<label>pO2 <small>(mmHg)</small><input name="po2" type="number" min="0" step="any"></label>
+<label>HCO3- <small>(mmol/l)</small><input name="hco3" type="number" min="0" step="any"></label></div></div></fieldset>
+</div></fieldset>
+<fieldset><legend>Zastosowane leczenie przeciwkrzepliwe</legend><div class="stack">
+<label class="check"><input id="heparin" name="treatment" type="checkbox" value="HNF">HNF</label>
+<fieldset id="heparinDetails" class="nested" hidden disabled><div class="fields">
+<label>Stężenie<input name="hnfConcentration" maxlength="100"></label><label>Prędkość wlewu <small>(ml/h)</small><input name="hnfRate" type="number" min="0" step="any"></label>
+<label>Czas zakończenia wlewu<input name="hnfInfusionEnd" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label>
+<label class="check beside"><input id="hnfOngoing" name="hnfOngoing" type="checkbox" value="true">Trwa</label></div></fieldset>
+<label class="check"><input id="lmwh" name="treatment" type="checkbox" value="HDCz">HDCz</label>
+<fieldset id="lmwhDetails" class="nested" hidden disabled><div class="fields">
+<label>Dawka<input name="hdczDose" maxlength="100"></label><label>Data ostatniej dawki<input name="hdczLastDose" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label></div></fieldset>
+<label class="check"><input id="thrombolysis" name="treatment" type="checkbox" value="tromboliza">Tromboliza</label>
+<fieldset id="thrombolysisDetails" class="nested" hidden disabled><div class="fields">
+<label>Dawka<input name="thrombolysisDose" maxlength="100"></label><label>Czas podaży<input name="thrombolysisTime" maxlength="100"></label>
+<label>Data ostatniej dawki<input name="thrombolysisLastDose" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label></div></fieldset>
+</div></fieldset>
+<label>Opis zgłoszenia<textarea name="description" rows="6" maxlength="4000" placeholder="Wpisz opis zgłoszenia…" required></textarea></label>
+<fieldset><legend>Osoba wypełniająca</legend>
+<div class="fields sender"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200"></label></div></fieldset>
+</div>
+<aside>
+<fieldset><legend>Powiadomienie</legend>
+<label class="check"><input id="notify" type="checkbox" disabled>Wyślij kopię zgłoszenia e-mailem</label>
+<label class="address">Powiadom<input id="recipient" name="recipient" type="email" maxlength="200" placeholder="Adres e-mail osoby B" disabled></label>
+<small id="mailHint">Sprawdzam połączenie z aplikacją…</small>
+<p id="warning" hidden>Odbiorca otrzyma dane pacjenta, opis, dane osoby wypełniającej, GUID, numer oraz czas utworzenia. Sprawdź adres przed wysłaniem.</p>
+</fieldset>
+<fieldset><legend>Dostęp do Intranetu</legend>
+<label>Hasło do sprawdzenia odpowiedzi <small>(min. 6 znaków)</small><input id="lookupPassword" name="lookupPassword" type="password" minlength="6" maxlength="100" autocomplete="new-password" required></label>
+<small>Po wysłaniu otrzymasz GUID pacjenta. Razem z tym hasłem pozwoli on odczytać odpowiedź administratora w Intranecie.</small>
+</fieldset>
+<label class="check"><input id="test" type="checkbox" required>Dane fikcyjne</label>
+<button id="submit">Zapisz zgłoszenie</button>
+</aside></form>
+<p class="message" id="message" role="status"></p>
+<div id="patient-id-box" class="id-copy-box" hidden>
+<span>GUID pacjenta: <code id="created-patient-id"></code></span>
+<button type="button" class="secondary" id="copy-patient-id-btn">Kopiuj GUID</button>
+<a href="/intranet.html" class="link panel-link">Przejdź do Intranetu</a>
+<span id="copy-feedback" class="quiet" role="status"></span>
+</div>
+<button id="again" hidden>Nowe zgłoszenie</button>
+</main></body></html>

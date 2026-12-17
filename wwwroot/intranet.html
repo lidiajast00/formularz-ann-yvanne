@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>formularz anny:) — Intranet</title>
+<link rel="stylesheet" href="/styles.css">
+<script defer src="/intranet.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">formularz anny:)<span>Intranet</span></a>
+  <div class="nav">
+    <a class="link" href="/">Formularz</a>
+    <a class="link" href="/staff.html">Panel administratora</a>
+    <button type="button" class="secondary" id="intranet-logout" hidden>Wyloguj</button>
+  </div>
+</header>
+<main class="staff-layout">
+  <section id="intranet-login-panel" class="panel login" hidden>
+    <h1>Intranet — podgląd zgłoszeń</h1>
+    <p>Wpisz zapisany identyfikator pacjenta (GUID) oraz hasło ustawione podczas zgłoszenia. Zobaczysz wyłącznie własne zgłoszenia i odpowiedź administratora (tylko do odczytu).</p>
+    <form id="intranet-login-form" autocomplete="off">
+      <label>Identyfikator pacjenta (GUID)
+        <input name="patientId" type="text" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      </label>
+      <label>Hasło dostępu
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" id="intranet-login-btn">Wejdź do Intranetu</button>
+      <p id="intranet-login-message" class="message" role="status"></p>
+    </form>
+    <p class="quiet admin-hint">Jesteś administratorem? <a class="link underline" href="/staff.html">Zaloguj się w panelu administratora</a>.</p>
+  </section>
+
+  <section id="intranet-dashboard" hidden>
+    <div class="heading">
+      <div>
+        <h1>Intranet — odpowiedzi z konsultacji</h1>
+        <p id="intranet-role-note" class="quiet"></p>
+      </div>
+      <div class="nav">
+        <a id="admin-panel-shortcut" class="link panel-link" href="/staff.html" hidden>Otwórz pełny panel administratora</a>
+        <button type="button" class="secondary" id="intranet-refresh">Odśwież</button>
+      </div>
+    </div>
+
+    <section id="unlock-panel" class="unlock-panel" hidden>
+      <h2>Dodaj kolejne zgłoszenie (RLS)</h2>
+      <p class="quiet">Jeśli zgłosiłeś więcej niż jednego pacjenta, wpisz kolejny GUID oraz hasło, aby odblokować podgląd w tej sesji.</p>
+      <form id="unlock-form" class="unlock-form" autocomplete="off">
+        <label>GUID pacjenta
+          <input name="patientId" type="text" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        </label>
+        <label>Hasło
+          <input name="password" type="password" required>
+        </label>
+        <button type="submit" id="unlock-btn" class="secondary">Odblokuj zgłoszenie</button>
+      </form>
+      <p id="unlock-message" class="message" role="status"></p>
+    </section>
+
+    <p id="intranet-message" class="message" role="status"></p>
+    <div id="intranet-cases" class="intranet-cards"></div>
+  </section>
+</main>
+</body>
+</html>
