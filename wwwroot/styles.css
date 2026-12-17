@@ -184,3 +184,36 @@ td .message{margin:8px 0 0;font-size:13px;white-space:normal;max-width:260px}
 .admin-inline-reply{display:grid;gap:10px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
 .admin-inline-reply textarea{min-height:100px;background:#fff}
 .reported-desc{max-width:none!important;background:#f8f9fb;padding:12px 14px;border-radius:6px;border:1px solid var(--line)}
+
+/* Przyciski pobierania PDF i wydruku */
+.id-copy-box{flex-direction:column;align-items:flex-start;gap:14px}
+.id-copy-row,.report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;width:100%}
+.report-actions button,.report-actions a{min-height:42px}
+
+/* Arkusz do bezpośredniego wydruku (window.print) */
+.print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important;color:#000!important;display:block!important}
+  body>*:not(#print-sheet){display:none!important}
+  #print-sheet{display:block!important;font:10.5pt/1.42 "Segoe UI",Arial,sans-serif;color:#111}
+  .ps-header{border-bottom:2px solid #1b2f5b;padding-bottom:10px;margin-bottom:14px}
+  .ps-header h1{font-size:17pt;margin:0;color:#1b2f5b;letter-spacing:0}
+  .ps-sub{margin:3px 0 10px;font-size:9.5pt;color:#555}
+  .ps-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:9.5pt;background:#f5f7fb;border:1px solid #cfd6e2;padding:8px 10px}
+  .ps-section{margin-bottom:12px;break-inside:avoid}
+  .ps-section h2{font-size:10.5pt;text-transform:uppercase;color:#1b2f5b;background:#e8edf7;border-left:3px solid #1b2f5b;padding:4px 8px;margin:0 0 6px}
+  .ps-section dl{display:grid;grid-template-columns:34% 66%;margin:0}
+  .ps-section dt,.ps-section dd{padding:3px 6px;margin:0;border-bottom:1px solid #e6eaf2;overflow-wrap:anywhere;white-space:pre-wrap}
+  .ps-section dt{font-weight:600;color:#444}
+  .ps-section dd.ps-full{grid-column:1/-1;background:#fafbfd;border:1px solid #e3e7ef;padding:6px 8px}
+  .ps-signature{margin-top:18px;border:1.5px solid #1b2f5b;break-inside:avoid;page-break-inside:avoid}
+  .ps-signature h2{font-size:10pt;text-transform:uppercase;color:#1b2f5b;background:#e8edf7;padding:6px 10px;margin:0;border-bottom:1px solid #cfd6e2}
+  .ps-sig-grid{display:grid;grid-template-columns:36% 64%}
+  .ps-sig-date{padding:10px 12px;border-right:1px solid #cfd6e2;display:flex;flex-direction:column;justify-content:space-between}
+  .ps-sig-stamp{padding:10px 12px}
+  .ps-sig-label{font-size:9pt;font-weight:600;color:#444;margin-bottom:6px}
+  .ps-sig-line{border-bottom:1px dotted #666;height:44px;margin-bottom:4px}
+  .ps-stamp-box{border:1px dashed #8a94a6;height:30mm;display:flex;align-items:center;justify-content:center;color:#99a2b2;font-size:8.5pt;font-style:italic;background:#fbfcfe}
+  .ps-sig-doctor{border-top:1px solid #cfd6e2;background:#f5f7fb;padding:7px 12px;font-size:9.5pt;font-weight:600}
+}

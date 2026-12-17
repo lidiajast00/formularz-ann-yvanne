@@ -99,7 +99,17 @@ function consultationBox(item){
   btnDone.type='button';
   btnDone.className='secondary';
   btnDone.textContent='Zapisz i oznacz jako Obsłużone';
-  actions.append(btn,btnDone);
+  const pdfBtn=document.createElement('button');
+  pdfBtn.type='button';
+  pdfBtn.className='secondary';
+  pdfBtn.textContent='Pobierz raport PDF';
+  pdfBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.download(item);
+  const printBtn=document.createElement('button');
+  printBtn.type='button';
+  printBtn.className='secondary';
+  printBtn.textContent='Drukuj raport';
+  printBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.print(item);
+  actions.append(btn,btnDone,pdfBtn,printBtn);
 
   const statusMsg=document.createElement('p');
   statusMsg.className='message';

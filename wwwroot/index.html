@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>formularz anny:) — nowe zgłoszenie</title><link rel="stylesheet" href="/styles.css"><script defer src="/public.js"></script></head>
+<title>formularz anny:) — nowe zgłoszenie</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/public.js"></script></head>
 <body><header class="top"><a class="brand" href="/">formularz anny:)<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Intranet (Sprawdź konsultację)</a><a href="/staff.html" class="link panel-link">Panel administratora</a></div></header>
 <main class="public-layout">
 <h1>Zgłoszenie pacjenta</h1>
@@ -162,10 +162,15 @@
 </aside></form>
 <p class="message" id="message" role="status"></p>
 <div id="patient-id-box" class="id-copy-box" hidden>
-<span>GUID pacjenta: <code id="created-patient-id"></code></span>
+<div class="id-copy-row"><span>GUID pacjenta: <code id="created-patient-id"></code></span>
 <button type="button" class="secondary" id="copy-patient-id-btn">Kopiuj GUID</button>
-<a href="/intranet.html" class="link panel-link">Przejdź do Intranetu</a>
-<span id="copy-feedback" class="quiet" role="status"></span>
+<span id="copy-feedback" class="quiet" role="status"></span></div>
+<div class="report-actions">
+<button type="button" id="download-pdf-btn">Pobierz raport PDF (do podpisu i pieczątki)</button>
+<button type="button" class="secondary" id="print-report-btn">Drukuj raport</button>
+<a href="/intranet.html" class="link intranet-link">Przejdź do Intranetu</a>
 </div>
+</div>
+<div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
 <button id="again" hidden>Nowe zgłoszenie</button>
 </main></body></html>

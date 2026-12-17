@@ -1,6 +1,7 @@
 'use strict';
 const byId=id=>document.getElementById(id);
 const form=byId('submission'),recipient=byId('recipient'),notify=byId('notify');
+let lastSubmittedReport=null;
 function message(text,error=false){
   byId('message').textContent=text;
   byId('message').classList.toggle('error',error);
@@ -187,6 +188,23 @@ form.onsubmit=async e=>{
     const res=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify(data)});
     const result=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(result.message || (res.status===429?'Spróbuj ponownie za minutę.':'Nie potwierdzono zapisu. Sprawdź panel przed ponowną próbą.'));
+    lastSubmittedReport={
+      number:result.number,
+      patientId:result.patientId,
+      createdUtc:result.createdUtc,
+      status:'Nowe',
+      mailStatus:result.mailStatus,
+      firstName:data.unknownPatient?'Pacjent':data.firstName,
+      lastName:data.unknownPatient?'NN':data.lastName,
+      phone:data.unknownPatient?'':(data.phone||''),
+      email:data.unknownPatient?'':(data.email||''),
+      description:data.description,
+      senderFirst:data.senderFirst,
+      senderLast:data.senderLast,
+      senderPwz:data.senderPwz||'',
+      recipient:data.notify?(data.recipient||''):'',
+      clinical:data.clinical
+    };
     form.reset();resetPressors();toggleRecipient();syncClinical();form.hidden=true;
     byId('again').hidden=false;
     message('Zapisano '+result.number+'\n'+new Date(result.createdUtc).toLocaleString('en-GB')+'\nGUID pacjenta: '+result.patientId+'\nZapisz GUID oraz ustawione hasło — użyjesz ich w Intranecie, aby odczytać odpowiedź administratora.\n'+result.mailStatus);
@@ -197,6 +215,7 @@ form.onsubmit=async e=>{
   finally{btn.disabled=false;}
 };
 byId('again').onclick=()=>{
+  lastSubmittedReport=null;
   byId('again').hidden=true;
   byId('patient-id-box').hidden=true;
   byId('created-patient-id').textContent='';
@@ -204,6 +223,14 @@ byId('again').onclick=()=>{
   message('');
   form.hidden=false;
   form.elements.firstName.focus();
+};
+
+byId('download-pdf-btn').onclick=()=>{
+  if(lastSubmittedReport&&window.ReportPdf)window.ReportPdf.download(lastSubmittedReport);
+};
+
+byId('print-report-btn').onclick=()=>{
+  if(lastSubmittedReport&&window.ReportPdf)window.ReportPdf.print(lastSubmittedReport);
 };
 
 async function copyText(text){

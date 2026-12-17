@@ -165,7 +165,21 @@ function renderCases() {
 ` : '') + (c.description || '—');
     details.append(summary, desc);
 
-    card.append(top, responseBox, details);
+    const cardActions = document.createElement('div');
+    cardActions.className = 'reply-actions';
+    const pdfBtn = document.createElement('button');
+    pdfBtn.type = 'button';
+    pdfBtn.className = 'secondary';
+    pdfBtn.textContent = 'Pobierz raport PDF';
+    pdfBtn.onclick = () => window.ReportPdf && window.ReportPdf.download(c);
+    const printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.className = 'secondary';
+    printBtn.textContent = 'Drukuj raport';
+    printBtn.onclick = () => window.ReportPdf && window.ReportPdf.print(c);
+    cardActions.append(pdfBtn, printBtn);
+
+    card.append(top, responseBox, cardActions, details);
     host.append(card);
   }
 }
