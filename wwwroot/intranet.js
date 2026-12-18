@@ -2,7 +2,6 @@
 const $ = id => document.getElementById(id);
 let currentRole = null;
 let currentCases = [];
-  editingCases.clear();
 const editingCases = new Set();
 
 async function apiRequest(path, method, data) {
@@ -25,6 +24,7 @@ function formatUtc(iso) {
 function showLogin() {
   currentRole = null;
   currentCases = [];
+  editingCases.clear();
   $('intranet-cases').replaceChildren();
   $('intranet-login-panel').hidden = false;
   $('intranet-dashboard').hidden = true;
