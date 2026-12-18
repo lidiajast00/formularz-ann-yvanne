@@ -70,11 +70,21 @@ function renderCases() {
     sub.textContent = `GUID: ${c.patientId} • Zgłoszono: ${formatUtc(c.createdUtc)}`;
     titleWrap.append(title, sub);
 
+    let isShock = c.reason === 'Wstrząs kardiogenny';
+    if (!isShock && c.clinicalData) {
+      try { isShock = JSON.parse(c.clinicalData)?.formType === 'SHOCK'; } catch {}
+    }
+    const badges = document.createElement('div');
+    badges.className = 'card-badges';
+    const kind = document.createElement('span');
+    kind.className = 'kind-badge ' + (isShock ? 'shock' : 'pert');
+    kind.textContent = isShock ? 'Wstrząs kardiogenny' : 'PERT';
     const badge = document.createElement('span');
     badge.className = 'status-pill';
     badge.textContent = c.status;
+    badges.append(kind, badge);
 
-    top.append(titleWrap, badge);
+    top.append(titleWrap, badges);
 
     const responseBox = document.createElement('div');
     responseBox.className = 'response-box ' + (c.consultationResponse ? 'answered' : 'pending');

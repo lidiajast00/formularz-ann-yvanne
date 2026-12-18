@@ -1,4 +1,4 @@
-/* formularz anny:) | jasna szarość i granat */
+/* I Klinika Kardiologii UCK Gdańsk | jasna szarość i granat */
 :root{color-scheme:light;--paper:#eef0f3;--navy:#1b2f5b;--tint:#e0e6f1;--ink:#212121;--soft:#595959;--line:#d3d7de;--edge:#b4bac5;--gap:clamp(18px,5vw,72px)}
 *{box-sizing:border-box}
 [hidden],.symbol,.public-layout h2,.message:empty{display:none!important}
@@ -139,8 +139,6 @@ h1,legend,.brand,.link,summary,.case h2,.stats strong{color:var(--navy)}
 fieldset fieldset>legend{color:var(--ink)}
 .data fieldset:disabled legend{color:#8a8a8a}
 .top{background:#fff;border-bottom:2px solid var(--navy)}
-.data #riskClassBox:disabled label:has(:checked){background:var(--tint);border-color:var(--navy);color:var(--navy)}
-#kaszubNote{margin-top:12px}
 .panel-link{padding:9px 14px;background:var(--navy);color:#fff;border-radius:6px;font-weight:600;text-decoration:none;white-space:nowrap}
 .panel-link:hover{background:#111f40;color:#fff}
 td .message{margin:8px 0 0;font-size:13px;white-space:normal;max-width:260px}
@@ -265,3 +263,63 @@ input[type=file]::file-selector-button:hover{background:var(--navy);color:#fff}
 .attachments-box h2,.attachments-box h3{margin:0;font-size:15px;color:var(--navy)}
 .att-dl-link{padding:6px 12px;font-size:13px;flex-shrink:0}
 .att-pill{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--navy);font-size:12px;font-weight:600}
+
+/* Stopka autorska i zawijanie pełnej nazwy kliniki na wąskich ekranach */
+footer{border-top:1px solid var(--line);background:#fff;padding:16px var(--gap);font-size:13px;color:var(--soft)}
+@media(max-width:760px){
+  .brand{white-space:normal;font-size:17px;line-height:1.25;flex-shrink:1}
+}
+
+/* Przełącznik formularzy (PERT / Shock Team) */
+.form-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.switch-tab{display:flex;flex-direction:column;gap:2px;padding:12px 16px;background:#fff;border:1.5px solid var(--edge);border-radius:8px;color:var(--navy);font-weight:650;font-size:15px;transition:background .15s,border-color .15s}
+.switch-tab span{font-size:12.5px;font-weight:400;color:var(--soft)}
+.switch-tab:hover{border-color:var(--navy);background:var(--tint);text-decoration:none}
+.switch-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.switch-tab.active span{color:#d8e2f5}
+@media(max-width:540px){.form-switcher{grid-template-columns:1fr}}
+
+/* Faza SCAI (5 przycisków) i rozwijana tabela kryteriów */
+.choices.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:540px){.choices.five{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.scai-ref{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:4px}
+.scai-ref summary{font-weight:600;color:var(--navy)}
+.scai-table-wrap{max-width:none!important;overflow-x:auto;margin-top:10px}
+.scai-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4;white-space:normal}
+.scai-table th,.scai-table td{padding:7px 8px;border:1px solid var(--line);white-space:normal;vertical-align:top}
+.scai-table th{background:var(--tint);color:var(--navy);font-weight:600}
+.scai-table tbody tr:hover{background:#f7f9fc}
+
+/* Etykiety rodzaju zgłoszenia (PERT / Wstrząs kardiogenny) i filtr rodzaju */
+.kind-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.kind-badge.pert{background:var(--tint);color:var(--navy)}
+.kind-badge.shock{background:#f7dfe2;color:#7d1624}
+.card-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filters{grid-template-columns:minmax(190px,1.5fr) minmax(165px,1fr) minmax(170px,1fr) minmax(145px,.9fr) minmax(145px,.9fr) auto}
+@media(max-width:1180px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.filters{grid-template-columns:1fr}}
+
+/* Motyw kolorystyczny: PERT = granatowy, Shock Team = bordowy */
+.switch-tab.switch-pert{color:#1b2f5b}
+.switch-tab.switch-pert:hover{border-color:#1b2f5b;background:#e0e6f1}
+.switch-tab.switch-pert.active{background:#1b2f5b;border-color:#1b2f5b;color:#fff}
+.switch-tab.switch-pert.active span{color:#d8e2f5}
+
+.switch-tab.switch-shock{color:#7a1c2e}
+.switch-tab.switch-shock:hover{border-color:#7a1c2e;background:#f5e3e7}
+.switch-tab.switch-shock.active{background:#7a1c2e;border-color:#7a1c2e;color:#fff}
+.switch-tab.switch-shock.active span{color:#f3d6dc}
+
+body.theme-shock{
+  --paper:#f3eff0;
+  --navy:#7a1c2e;
+  --tint:#f5e3e7;
+  --line:#ded3d6;
+  --edge:#c4b3b8;
+}
+body.theme-shock button:hover,
+body.theme-shock .panel-link:hover{background:#571220;color:#fff}
+body.theme-shock .datebox button,
+body.theme-shock .datebox button:hover{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237a1c2e' stroke-width='1.6'%3E%3Crect x='2.5' y='4' width='15' height='13.5' rx='1.5'/%3E%3Cpath d='M2.5 8h15M6.5 2v4M13.5 2v4'/%3E%3C/svg%3E") center/19px no-repeat}
+body.theme-shock .scai-table tbody tr:hover{background:#faf2f4}

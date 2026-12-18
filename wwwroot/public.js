@@ -97,19 +97,9 @@ function syncSpesiLinks(){
     box.closest('label').querySelector('small').hidden=!locked;
   }
 }
-// Zaznaczenie „Kaszub” ustawia i blokuje klasę ryzyka; po odznaczeniu wraca poprzedni wybór.
-function syncRiskClass(){
-  const box=byId('riskClassBox'),locked=byId('kaszub').checked;
-  if(locked===box.disabled)return;
-  if(locked)box.dataset.manual=field('riskClass').value;
-  const value=locked?'wysokiego':box.dataset.manual;
-  for(const el of field('riskClass'))el.checked=el.value===value;
-  box.disabled=locked;byId('kaszubNote').hidden=!locked;
-}
-form.addEventListener('reset',()=>{byId('riskClassBox').dataset.manual='';for(const value of Object.values(spesiLinks))spesiBox(value).dataset.manual='';});
+form.addEventListener('reset',()=>{for(const value of Object.values(spesiLinks))spesiBox(value).dataset.manual='';});
 function syncClinical(){
   syncSpesiLinks();
-  syncRiskClass();
   const unknown=byId('unknownPatient').checked;
   if(unknown)clearInputs(byId('patientDetails'));
   byId('patientDetails').disabled=unknown;byId('ageOver80').disabled=!unknown;
@@ -230,7 +220,8 @@ form.onsubmit=async e=>{
   for(const el of dateInputs)if(el.name in data)data[el.name]=isoDate(el);
   data.riskClass=field('riskClass').value;data.spesiScore=spesiScore();data.pressorList=pressorList();
   // Pola spoza podstawowego zgłoszenia trafiają do jednego obiektu z danymi klinicznymi; puste pomijamy.
-  const basic=['firstName','lastName','phone','description','senderFirst','senderLast','recipient','notify','testData','unknownPatient','lookupPassword'];
+  data.reason='PERT';data.formType='PERT';
+  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','recipient','notify','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -261,6 +252,7 @@ form.onsubmit=async e=>{
       number:result.number,
       patientId:result.patientId,
       createdUtc:result.createdUtc,
+      reason:'PERT',
       status:'Nowe',
       mailStatus:result.mailStatus,
       firstName:data.unknownPatient?'Pacjent':data.firstName,

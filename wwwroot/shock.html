@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie Shock Team (Wstrząs kardiogenny)</title>
+<link rel="stylesheet" href="/styles.css">
+<script defer src="/report-pdf.js"></script>
+<script defer src="/shock.js"></script>
+</head>
+<body class="theme-shock">
+<header class="top">
+  <a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a>
+  <div class="nav">
+    <a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a>
+    <a href="/staff.html" class="link panel-link">PERT / Shock UCK</a>
+  </div>
+</header>
+<main class="public-layout">
+<nav class="form-switcher" aria-label="Wybór formularza zgłoszeniowego">
+  <a class="switch-tab switch-pert" href="/">PERT <span>Zatorowość płucna</span></a>
+  <a class="switch-tab switch-shock active" href="/shock.html" aria-current="page">Shock Team <span>Wstrząs kardiogenny</span></a>
+</nav>
+<h1>Wstrząs kardiogenny — Karta zgłoszenia chorego</h1>
+<p class="quiet">Shock Team • I Klinika Kardiologii UCK Gdańsk, tel.: 693 260 264 • Wersja testowa — wpisuj wyłącznie fikcyjne dane.</p>
+
+<form id="submission" method="post" autocomplete="off">
+<div class="data">
+
+<!-- 1. Dane pacjenta -->
+<fieldset><legend>Dane pacjenta</legend><div class="stack">
+  <label class="check"><input id="unknownPatient" type="checkbox">Pacjent NN</label>
+  <div class="fields">
+    <fieldset id="patientDetails">
+      <label>Imię<input name="firstName" maxlength="100" required></label>
+      <label>Nazwisko<input name="lastName" maxlength="100" required></label>
+      <label>PESEL <small>(opcjonalny)</small><input name="pesel" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="11 cyfr"></label>
+      <label>Telefon pacjenta <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
+    </fieldset>
+    <label>Data i godzina zgłoszenia<input id="reportDateTime" name="reportDateTime" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label>
+    <label>Masa ciała <small>(kg)</small><input id="weight" name="weight" type="number" min="0" max="400" step="any"></label>
+    <label>Wzrost <small>(cm, do obliczenia BMI)</small><input id="height" name="height" type="number" min="50" max="260" step="any"></label>
+    <label>BMI <small id="bmiHint">(kg/m² — liczone automatycznie lub wpisz ręcznie)</small><input id="bmi" name="bmi" type="number" min="0" max="120" step="0.1"></label>
+  </div>
+</div></fieldset>
+
+<!-- 2. Rozpoznanie wstrząsu -->
+<fieldset><legend>Rozpoznanie wstrząsu</legend><div class="stack">
+  <label>Od kiedy? <small>(czas trwania lub data i godzina początku)</small><input name="shockSince" maxlength="120" placeholder="np. od 3 godz. / dd/mm/yyyy gg:mm"></label>
+  <fieldset><legend>1. SBP &lt;90 mmHg lub aminy?</legend>
+    <div class="choices">
+      <label><input name="sbpUnder90OrPressors" type="radio" value="tak">Tak</label>
+      <label><input name="sbpUnder90OrPressors" type="radio" value="nie">Nie</label>
+    </div>
+  </fieldset>
+  <fieldset><legend>2. Cechy hipoperfuzji narządowej <small>(przynajmniej jedno z poniższych)</small></legend>
+    <div class="stack checks">
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="splątanie">Splątanie</label>
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="zimna, blada skóra, chłodne kończyny">Zimna, blada skóra, chłodne kończyny</label>
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="diureza <30 ml/godz.">Diureza &lt;30 ml/godz.</label>
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="laktaty w gazometrii krwi tętniczej >2 mmol/l">Laktaty w gazometrii krwi tętniczej &gt;2 mmol/l</label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Powrót włośniczkowy &gt;3 sek</legend>
+    <div class="choices">
+      <label><input name="capillaryRefillOver3s" type="radio" value="tak">Tak</label>
+      <label><input name="capillaryRefillOver3s" type="radio" value="nie">Nie</label>
+    </div>
+  </fieldset>
+</div></fieldset>
+
+<!-- 3. Wstępne rozpoznanie etiologii -->
+<fieldset><legend>Wstępne rozpoznanie etiologii wstrząsu kardiogennego</legend><div class="stack checks">
+  <div class="fields checks">
+    <label class="check"><input name="etiology" type="checkbox" value="OZW">OZW</label>
+    <label class="check"><input name="etiology" type="checkbox" value="Powikłania mechaniczne OZW">Powikłania mechaniczne OZW</label>
+    <label class="check"><input name="etiology" type="checkbox" value="Zaostrzenie PNS">Zaostrzenie PNS</label>
+    <label class="check"><input name="etiology" type="checkbox" value="Miokardit">Miokardit</label>
+    <label class="check"><input name="etiology" type="checkbox" value="IZW">IZW</label>
+    <label class="check"><input name="etiology" type="checkbox" value="PE">PE</label>
+    <label class="check wide"><input name="etiology" type="checkbox" value="Komorowe zab. rytmu">Komorowe zaburzenia rytmu</label>
+  </div>
+  <div class="other">
+    <label class="check"><input id="etiologyOther" name="etiology" type="checkbox" value="inne">Inne:</label>
+    <input name="etiologyOtherText" maxlength="300" aria-label="Inna etiologia wstrząsu" disabled>
+  </div>
+</div></fieldset>
+
+<!-- 4. Faza wstrząsu wg SCAI -->
+<fieldset><legend>Faza wstrząsu wg SCAI</legend><div class="stack">
+  <div class="choices five">
+    <label><input name="scaiStage" type="radio" value="A">A</label>
+    <label><input name="scaiStage" type="radio" value="B">B</label>
+    <label><input name="scaiStage" type="radio" value="C">C</label>
+    <label><input name="scaiStage" type="radio" value="D">D</label>
+    <label><input name="scaiStage" type="radio" value="E">E</label>
+  </div>
+  <label class="check"><input name="scaiArrestModifier" type="checkbox" value="true">Modyfikator A (Arrest — RKO, w tym defibrylacja)</label>
+  <details class="scai-ref">
+    <summary>Kryteria klasyfikacji SCAI (ściąga z karty UCK)</summary>
+    <div class="scai-table-wrap">
+      <table class="scai-table">
+        <thead><tr><th>Faza</th><th>Opis</th><th>Badanie fizykalne</th><th>Biochemia</th><th>Hemodynamika</th></tr></thead>
+        <tbody>
+          <tr><td><strong>A</strong><br><small>At risk</small></td><td>Czynniki ryzyka wstrząsu bez objawów (np. rozległy zawał, zaostrzenie NS).</td><td>Prawidłowe JVP, płuca czyste, dobrze wyczuwalne tętno, pełna świadomość.</td><td>Prawidłowe mleczany i funkcja nerek.</td><td>Normotensja (SBP ≥100), CI &gt;2,5, CVP &lt;10, Sat PA ≥65%.</td></tr>
+          <tr><td><strong>B</strong><br><small>Beginning</small></td><td>Względna hipotensja lub tachykardia bez hipoperfuzji.</td><td>Podwyższone JVP, rzężenia nad płucami, tętno wyczuwalne, pełna świadomość.</td><td>Prawidłowe mleczany, niewielkie pogorszenie nerek, podwyższone BNP.</td><td>SBP &lt;90 lub MAP &lt;60 lub spadek &gt;30 mmHg, HR &gt;100, CI ≥2,2, Sat PA ≥65%.</td></tr>
+          <tr><td><strong>C</strong><br><small>Classic</small></td><td>Hipoperfuzja wymagająca interwencji poza płynoterapią (inotrop/presor lub MCS/ECMO).</td><td>Blada/marmurkowata skóra, przeciążenie płynami, rozległe rzężenia (Killip 3–4), BiPAP/respirator, ostre zaburzenia świadomości.</td><td>Mleczany &gt;2, podwojenie Cr lub spadek GFR &gt;50%, wzrost prób wątrobowych, BNP ↑, diureza &lt;30 ml/h.</td><td>Leki/urządzenia do utrzymania BP; CI &lt;2,2, PCWP &gt;15, RAP/PCWP &gt;0,8, PAPI &lt;1,85, CPO ≤0,6.</td></tr>
+          <tr><td><strong>D</strong><br><small>Deteriorating</small></td><td>Brak odpowiedzi na wstępne leczenie, pogarszanie stanu (jak C i gorzej).</td><td>Jak w fazie C.</td><td>Jak w fazie C + dalsze pogarszanie.</td><td>Jak w fazie C + konieczność wielu amin lub dołączenia MCS dla utrzymania perfuzji.</td></tr>
+          <tr><td><strong>E</strong><br><small>Extremis</small></td><td>Wsparcie wieloma interwencjami, trwające RKO i/lub ECMO.</td><td>Brak tętna / zapaść krążeniowa, wentylacja mechaniczna, defibrylacja.</td><td>Mleczany ≥5, pH &lt;7,2.</td><td>Brak SBP bez RKO, PEA lub oporne VT/VF, hipotensja mimo maks. wsparcia.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div></fieldset>
+
+<!-- 5. Stan kliniczny -->
+<fieldset><legend>Stan kliniczny</legend><div class="stack">
+  <div class="fields three">
+    <label>Data oceny<input name="clinicalDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+    <label>SBP <small>(mmHg)</small><input id="sbp" name="sbp" type="number" min="0" max="350" step="1"></label>
+    <label>DBP <small>(mmHg)</small><input id="dbp" name="dbp" type="number" min="0" max="250" step="1"></label>
+    <label>MAP <small id="mapHint">(mmHg — z SBP/DBP)</small><input id="map" name="map" type="number" min="0" max="300" step="1"></label>
+    <label>HR <small>(/min)</small><input name="heartRate" type="number" min="0" max="400" step="1"></label>
+    <label>Diureza godzinowa <small>(ml/h)</small><input name="hourlyDiuresis" type="number" min="0" step="any"></label>
+  </div>
+  <fieldset><legend>Rytm</legend>
+    <div class="fields checks">
+      <label class="check"><input name="heartRhythm" type="checkbox" value="SR">SR</label>
+      <label class="check"><input name="heartRhythm" type="checkbox" value="AF">AF</label>
+      <label class="check"><input name="heartRhythm" type="checkbox" value="AFl">AFl</label>
+      <label class="check"><input name="heartRhythm" type="checkbox" value="PVC">PVC</label>
+      <label class="check"><input name="heartRhythm" type="checkbox" value="nsVT">nsVT</label>
+    </div>
+    <div class="other">
+      <label class="check"><input id="rhythmOther" name="heartRhythm" type="checkbox" value="inne">Inne:</label>
+      <input name="heartRhythmOther" maxlength="100" aria-label="Inny rytm" disabled>
+    </div>
+  </fieldset>
+  <div class="fields">
+    <fieldset><legend>Skóra</legend>
+      <div class="choices">
+        <label><input name="skinTemp" type="radio" value="zimny">Zimny</label>
+        <label><input name="skinTemp" type="radio" value="ciepły">Ciepły</label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Zastój nad płucami</legend>
+      <div class="choices">
+        <label><input name="lungCongestion" type="radio" value="suchy">Suchy</label>
+        <label><input name="lungCongestion" type="radio" value="mokry">Mokry</label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Zaburzenia świadomości?</legend>
+      <div class="choices">
+        <label><input name="consciousnessDisorders" type="radio" value="tak">Tak</label>
+        <label><input name="consciousnessDisorders" type="radio" value="nie">Nie</label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Sedacja?</legend>
+      <div class="choices">
+        <label><input name="sedation" type="radio" value="tak">Tak</label>
+        <label><input name="sedation" type="radio" value="nie">Nie</label>
+      </div>
+    </fieldset>
+  </div>
+  <fieldset id="consciousnessDetails" class="nested" hidden disabled>
+    <label>Opis zaburzeń świadomości <small>(np. GCS, splątanie)</small><input name="consciousnessNote" maxlength="200"></label>
+  </fieldset>
+  <fieldset id="sedationDetails" class="nested" hidden disabled>
+    <label>Szczegóły sedacji <small>(np. lek, RASS)</small><input name="sedationNote" maxlength="200"></label>
+  </fieldset>
+</div></fieldset>
+
+<!-- 6. Badania laboratoryjne -->
+<fieldset><legend>Badania laboratoryjne</legend><div class="stack">
+  <label>Data badań<input name="labDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+  <fieldset><legend>Morfologia i krzepnięcie</legend><div class="fields three">
+    <label>Hb<input name="hb" type="number" min="0" step="any"></label>
+    <label>Htk <small>(%)</small><input name="htk" type="number" min="0" max="100" step="any"></label>
+    <label>RBC<input name="rbc" type="number" min="0" step="any"></label>
+    <label>WBC<input name="wbc" type="number" min="0" step="any"></label>
+    <label>Plt<input name="plt" type="number" min="0" step="any"></label>
+    <label>APTT <small>(s)</small><input name="aptt" type="number" min="0" step="any"></label>
+    <label>INR<input name="inr" type="number" min="0" step="any"></label>
+  </div></fieldset>
+  <fieldset><legend>Gazometria</legend><div class="fields three">
+    <label>pH<input name="ph" type="number" min="0" max="14" step="any"></label>
+    <label>pO2 <small>(mmHg)</small><input name="po2" type="number" min="0" step="any"></label>
+    <label>pCO2 <small>(mmHg)</small><input name="pco2" type="number" min="0" step="any"></label>
+    <label>Lac <small>(mmol/l)</small><input name="lactate" type="number" min="0" step="any"></label>
+    <label>SvO2 <small>(%)</small><input name="svo2" type="number" min="0" max="100" step="any"></label>
+  </div></fieldset>
+  <fieldset><legend>Biochemia</legend><div class="fields three">
+    <label>K+ <small>(mmol/l)</small><input name="potassium" type="number" min="0" step="any"></label>
+    <label>Glukoza<input name="glucose" type="number" min="0" step="any"></label>
+    <label>CRP<input name="crp" type="number" min="0" step="any"></label>
+    <label>Cr<input name="creatinine" type="number" min="0" step="any"></label>
+    <label>GFR <small>(ml/min/1,73 m²)</small><input name="gfr" type="number" min="0" step="any"></label>
+    <label>AST<input name="ast" type="number" min="0" step="any"></label>
+    <label>ALT<input name="alt" type="number" min="0" step="any"></label>
+    <label>GGTP<input name="ggtp" type="number" min="0" step="any"></label>
+  </div></fieldset>
+  <label>Inne badania laboratoryjne <small>(opcjonalnie)</small><input name="labOther" maxlength="500"></label>
+</div></fieldset>
+
+<!-- 7. Aktualne stosowane leczenie (z rozwiązaniami z formularza PERT) -->
+<fieldset><legend>Aktualne stosowane leczenie</legend><div class="stack">
+  <div class="fields">
+    <fieldset><legend>Wentylacja mechaniczna</legend>
+      <div class="choices">
+        <label><input name="mechanicalVentilation" type="radio" value="tak">Tak</label>
+        <label><input name="mechanicalVentilation" type="radio" value="nie">Nie</label>
+      </div>
+    </fieldset>
+    <fieldset><legend>CVVHDF</legend>
+      <div class="choices">
+        <label><input name="cvvhdf" type="radio" value="tak">Tak</label>
+        <label><input name="cvvhdf" type="radio" value="nie">Nie</label>
+      </div>
+    </fieldset>
+  </div>
+  <fieldset><legend>MCS <small>(mechaniczne wspomaganie krążenia)</small></legend>
+    <div class="fields checks">
+      <label class="check"><input name="mcs" type="checkbox" value="IABP">IABP</label>
+      <label class="check"><input name="mcs" type="checkbox" value="Impella">Impella</label>
+      <label class="check"><input name="mcs" type="checkbox" value="ECMO">ECMO</label>
+      <label class="check"><input name="mcs" type="checkbox" value="LVAD">LVAD</label>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Aminy presyjne / inotropowe</legend>
+    <div class="choices">
+      <label><input name="pressors" type="radio" value="tak">Tak</label>
+      <label><input name="pressors" type="radio" value="nie">Nie</label>
+    </div>
+  </fieldset>
+  <fieldset id="pressorDetails" class="nested" hidden disabled><div class="stack">
+    <datalist id="aminePresets">
+      <option value="NA (Noradrenalina)">
+      <option value="DBT (Dobutamina)">
+      <option value="Adr (Adrenalina)">
+      <option value="Dopamina">
+      <option value="Milrynon">
+      <option value="Wazopresyna">
+    </datalist>
+    <div id="pressorRows" class="stack">
+      <div class="fields pressor">
+        <label>Amina<input data-pressor="name" list="aminePresets" maxlength="100" placeholder="np. NA, DBT, Adr"></label>
+        <label>Stężenie<input data-pressor="concentration" maxlength="100" placeholder="std lub .../50 ml"></label>
+        <label>Przepływ <small>(ml/h)</small><input data-pressor="flow" type="number" min="0" step="any"></label>
+        <button type="button" class="secondary" data-remove hidden>Usuń</button>
+      </div>
+    </div>
+    <button type="button" class="secondary" id="addPressor">+ Dodaj kolejną aminę</button>
+    <fieldset><legend>Eskalacja dawek w ciągu 24 godz.?</legend>
+      <div class="choices">
+        <label><input name="pressorEscalation24h" type="radio" value="tak">Tak</label>
+        <label><input name="pressorEscalation24h" type="radio" value="nie">Nie</label>
+      </div>
+    </fieldset>
+  </div></fieldset>
+
+  <label class="check"><input id="levosimendan" name="levosimendan" type="checkbox" value="true">Levosimendan</label>
+  <fieldset id="levosimendanDetails" class="nested" hidden disabled><div class="fields">
+    <label>Przepływ <small>(ml/h)</small><input name="levosimendanFlow" type="number" min="0" step="any"></label>
+    <label>Data podania<input name="levosimendanDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+  </div></fieldset>
+
+  <label>Inne leczenie<input name="otherTreatment" maxlength="1000"></label>
+</div></fieldset>
+
+<!-- 8. Echokardiografia -->
+<fieldset><legend>Echokardiografia</legend><div class="stack">
+  <label class="check"><input id="echoNotDone" name="echoNotDone" type="checkbox" value="true">Nie wykonano</label>
+  <fieldset id="echoDetails"><div class="stack">
+    <label>Data badania<input name="echoDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+    <div class="fields">
+      <label>LK<input name="echoLk" maxlength="150"></label>
+      <label>Zastawka mitralna<input name="echoMitral" maxlength="150"></label>
+      <label>PK<input name="echoPk" maxlength="150"></label>
+      <label>Zastawka aortalna<input name="echoAortic" maxlength="150"></label>
+      <label>PP<input name="echoPp" maxlength="150"></label>
+      <label>Zastawka trójdzielna<input name="echoTricuspid" maxlength="150"></label>
+      <label>LP<input name="echoLp" maxlength="150"></label>
+      <label>Zastawka TP<input name="echoPulmonary" maxlength="150"></label>
+    </div>
+    <div class="fields three">
+      <label>EF <small>(%)</small><input name="echoEf" type="number" min="0" max="100" step="any"></label>
+      <label>RVSP <small>(mmHg)</small><input name="echoRvsp" type="number" min="0" step="any"></label>
+      <label>TAPSE <small>(mm)</small><input name="echoTapse" type="number" min="0" step="any"></label>
+      <label>FAC <small>(%)</small><input name="echoFac" type="number" min="0" max="100" step="any"></label>
+      <label>LVSI<input name="echoLvsi" maxlength="80"></label>
+      <label>Osierdzie<input name="echoPericardium" maxlength="200"></label>
+    </div>
+  </div></fieldset>
+</div></fieldset>
+
+<!-- 9. Cewnikowanie (hemodynamika) -->
+<fieldset><legend>Cewnikowanie</legend><div class="stack">
+  <label class="check"><input id="cathNotDone" name="cathNotDone" type="checkbox" value="true">Nie wykonano</label>
+  <fieldset id="cathDetails"><div class="fields three">
+    <label class="wide">Data cewnikowania<input name="cathDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+    <label>CO <small>(l/min)</small><input name="cathCo" type="number" min="0" step="any"></label>
+    <label>CI <small>(l/min/m²)</small><input name="cathCi" type="number" min="0" step="any"></label>
+    <label>PCWP <small>(mmHg)</small><input name="cathPcwp" type="number" min="0" step="any"></label>
+    <label>SV <small>(ml)</small><input name="cathSv" type="number" min="0" step="any"></label>
+    <label>mPAP <small>(mmHg)</small><input name="cathMpap" type="number" min="0" step="any"></label>
+    <label>PVR <small>(WU)</small><input name="cathPvr" type="number" min="0" step="any"></label>
+    <label>PAPi<input name="cathPapi" type="number" min="0" step="any"></label>
+  </div></fieldset>
+</div></fieldset>
+
+<!-- 10. Koronarografia i AngioTK -->
+<fieldset><legend>Koronarografia i AngioTK</legend><div class="stack">
+  <label class="check"><input id="coroNotDone" name="coroNotDone" type="checkbox" value="true">Nie wykonano koronarografii</label>
+  <fieldset id="coroDetails"><div class="stack">
+    <label>Data koronarografii<input name="coroDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+    <fieldset><legend>% zwężenia naczyń wieńcowych</legend><div class="fields">
+      <label>Pień LTW <small>(%)</small><input name="coroLm" maxlength="80" placeholder="np. 50%"></label>
+      <label>GPZ <small>(%)</small><input name="coroLad" maxlength="80"></label>
+      <label>GO <small>(%)</small><input name="coroCx" maxlength="80"></label>
+      <label>PTW <small>(%)</small><input name="coroRca" maxlength="80"></label>
+    </div></fieldset>
+    <label>Inne (koronarografia)<input name="coroOther" maxlength="500"></label>
+  </div></fieldset>
+  <label>AngioTK<textarea name="angioCt" rows="2" maxlength="1000" placeholder="Wynik / opis angioTK (jeśli wykonano)…"></textarea></label>
+</div></fieldset>
+
+<!-- 11. Dostępy naczyniowe -->
+<label>Wykorzystane i możliwe do wykorzystania dostępy naczyniowe<textarea name="vascularAccess" rows="3" maxlength="2000" placeholder="np. t. udowa prawa — koszulka 6F, t. udowa lewa — wolna…"></textarea></label>
+
+<!-- 12. Opis zgłoszenia -->
+<label>Opis zgłoszenia<textarea name="description" rows="5" maxlength="4000" placeholder="Wpisz opis kliniczny i powód konsultacji Shock Team…" required></textarea></label>
+
+<!-- 13. Lekarz kierujący -->
+<fieldset><legend>Lekarz kierujący</legend>
+  <div class="fields">
+    <label>Imię<input name="senderFirst" maxlength="100" required></label>
+    <label>Nazwisko<input name="senderLast" maxlength="100" required></label>
+    <label>Szpital / Ośrodek<input name="senderCentre" maxlength="200"></label>
+    <label>Tel. kom. lekarza<input name="senderPhone" type="tel" maxlength="30"></label>
+  </div>
+</fieldset>
+
+<!-- 14. Załączniki -->
+<fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
+<div class="attachment-picker">
+  <input id="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
+  <small class="quiet">Możesz dodać do 5 plików (PDF, JPG, PNG, DOCX, XLSX, DICOM, ZIP; maks. 10 MB na plik, łącznie 20 MB).</small>
+  <p id="attachment-error" class="message error" role="alert"></p>
+  <ul id="attachment-list" class="attachment-list" hidden></ul>
+</div></fieldset>
+
+</div>
+
+<aside>
+  <fieldset><legend>Powiadomienie</legend>
+    <label class="check"><input id="notify" type="checkbox" disabled>Wyślij kopię zgłoszenia e-mailem</label>
+    <label class="address">Powiadom<input id="recipient" name="recipient" type="email" maxlength="200" placeholder="Adres e-mail osoby B" disabled></label>
+    <small id="mailHint">Sprawdzam połączenie z aplikacją…</small>
+    <p id="warning" hidden>Odbiorca otrzyma dane pacjenta, opis, dane osoby wypełniającej, GUID, numer oraz czas utworzenia. Sprawdź adres przed wysłaniem.</p>
+  </fieldset>
+  <fieldset><legend>Dostęp do Intranetu</legend>
+    <label>Hasło do sprawdzenia odpowiedzi <small>(min. 6 znaków)</small><input id="lookupPassword" name="lookupPassword" type="password" minlength="6" maxlength="100" autocomplete="new-password" required></label>
+    <small>Po wysłaniu otrzymasz GUID pacjenta. Razem z tym hasłem pozwoli on odczytać odpowiedź zespołu Shock Team w zakładce „Sprawdź status konsultacji”.</small>
+  </fieldset>
+  <label class="check"><input id="test" type="checkbox" required>Dane fikcyjne</label>
+  <button id="submit">Zapisz zgłoszenie</button>
+</aside>
+</form>
+
+<p class="message" id="message" role="status"></p>
+<div id="patient-id-box" class="id-copy-box" hidden>
+  <div class="id-copy-row"><span>GUID pacjenta: <code id="created-patient-id"></code></span>
+    <button type="button" class="secondary" id="copy-patient-id-btn">Kopiuj GUID</button>
+    <span id="copy-feedback" class="quiet" role="status"></span>
+  </div>
+  <div class="report-actions">
+    <button type="button" id="download-pdf-btn">Pobierz raport PDF</button>
+    <button type="button" class="secondary" id="print-report-btn">Drukuj raport</button>
+    <a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a>
+  </div>
+</div>
+<div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
+<button id="again" hidden>Nowe zgłoszenie</button>
+</main>
+<footer>I Klinika Kardiologii UCK Gdańsk &bull; Stronę wykonała Anna Iwanowska</footer>
+</body></html>

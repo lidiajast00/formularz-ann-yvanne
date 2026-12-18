@@ -47,9 +47,136 @@
     return null;
   }
 
+  function isShockReport(item) {
+    const saved = parseClinical(item);
+    return (saved && saved.formType === 'SHOCK') || (item && item.reason === 'Wstrząs kardiogenny');
+  }
+
+  function buildShockSections(item, c) {
+    const bp = (c.sbp || c.dbp) ? `${c.sbp || '—'}/${c.dbp || '—'} mmHg` : '—';
+    const scaiText = c.scaiStage
+      ? `${c.scaiStage}${c.scaiArrestModifier ? ' + modyfikator A (Arrest / RKO)' : ''}`
+      : (c.scaiArrestModifier ? 'Modyfikator A (Arrest / RKO)' : '—');
+
+    const sections = [
+      ['Dane pacjenta', [
+        ['Pacjent', `${item.firstName || ''} ${item.lastName || ''}`.trim() || '—'],
+        ['PESEL', ifFilled(c.pesel)],
+        ['Telefon pacjenta', ifFilled(item.phone)],
+        ['Data i godzina zgłoszenia', showDate(c.reportDateTime) || '—'],
+        ['Masa ciała', unit(c.weight, 'kg') || '—'],
+        ['Wzrost', ifFilled(unit(c.height, 'cm'))],
+        ['BMI', unit(c.bmi, 'kg/m²') || '—']
+      ]],
+      ['Rozpoznanie wstrząsu', [
+        ['Od kiedy?', c.shockSince || '—'],
+        ['SBP <90 mmHg lub aminy', c.sbpUnder90OrPressors || '—'],
+        ['Cechy hipoperfuzji narządowej', listed(c.hypoperfusionSigns)],
+        ['Powrót włośniczkowy >3 sek', c.capillaryRefillOver3s || '—']
+      ]],
+      ['Etiologia i faza wstrząsu wg SCAI', [
+        ['Wstępna etiologia', listed(c.etiology)],
+        ['Inna etiologia', ifFilled(c.etiologyOtherText)],
+        ['Faza wstrząsu wg SCAI', scaiText]
+      ]],
+      ['Stan kliniczny', [
+        ['Data oceny', showDate(c.clinicalDate) || '—'],
+        ['SBP / DBP', bp],
+        ['MAP', unit(c.map, 'mmHg') || '—'],
+        ['HR', unit(c.heartRate, '/min') || '—'],
+        ['Rytm', listed(c.heartRhythm)],
+        ['Inny rytm', ifFilled(c.heartRhythmOther)],
+        ['Diureza godzinowa', unit(c.hourlyDiuresis, 'ml/h') || '—'],
+        ['Skóra', c.skinTemp || '—'],
+        ['Zastój nad płucami', c.lungCongestion || '—'],
+        ['Zaburzenia świadomości', c.consciousnessDisorders === 'tak' && c.consciousnessNote ? `tak (${c.consciousnessNote})` : (c.consciousnessDisorders || '—')],
+        ['Sedacja', c.sedation === 'tak' && c.sedationNote ? `tak (${c.sedationNote})` : (c.sedation || '—')]
+      ]],
+      ['Badania laboratoryjne', [
+        ['Data badań', showDate(c.labDate) || '—'],
+        ['Morfologia', [c.hb && 'Hb ' + c.hb, c.htk && 'Htk ' + c.htk + '%', c.rbc && 'RBC ' + c.rbc, c.wbc && 'WBC ' + c.wbc, c.plt && 'Plt ' + c.plt].filter(Boolean).join(', ') || '—'],
+        ['Krzepnięcie', [c.aptt && 'APTT ' + c.aptt + ' s', c.inr && 'INR ' + c.inr].filter(Boolean).join(', ') || '—'],
+        ['Gazometria', [c.ph && 'pH ' + c.ph, c.po2 && 'pO2 ' + c.po2 + ' mmHg', c.pco2 && 'pCO2 ' + c.pco2 + ' mmHg', c.lactate && 'Lac ' + c.lactate + ' mmol/l', c.svo2 && 'SvO2 ' + c.svo2 + '%'].filter(Boolean).join(', ') || '—'],
+        ['Biochemia', [c.potassium && 'K+ ' + c.potassium + ' mmol/l', c.glucose && 'Glukoza ' + c.glucose, c.crp && 'CRP ' + c.crp, c.creatinine && 'Cr ' + c.creatinine, c.gfr && 'GFR ' + c.gfr + ' ml/min/1,73 m²'].filter(Boolean).join(', ') || '—'],
+        ['Próby wątrobowe', [c.ast && 'AST ' + c.ast, c.alt && 'ALT ' + c.alt, c.ggtp && 'GGTP ' + c.ggtp].filter(Boolean).join(', ') || '—'],
+        ['Inne badania lab.', ifFilled(c.labOther)]
+      ]],
+      ['Aktualne stosowane leczenie', [
+        ['Wentylacja mechaniczna', c.mechanicalVentilation || '—'],
+        ['CVVHDF', c.cvvhdf || '—'],
+        ['MCS', listed(c.mcs)],
+        ['Aminy presyjne / inotropowe', c.pressors || '—'],
+        ...(c.pressorList || []).map((a, i) => [
+          'Amina ' + (i + 1),
+          [a.name || 'bez nazwy', a.concentration && 'stężenie ' + a.concentration, a.flow && 'przepływ ' + a.flow + ' ml/h'].filter(Boolean).join(', ')
+        ]),
+        ['Eskalacja dawek w ciągu 24 godz.', ifFilled(c.pressorEscalation24h)],
+        ['Levosimendan', c.levosimendan ? ['tak', c.levosimendanFlow && c.levosimendanFlow + ' ml/h', c.levosimendanDate && 'data podania ' + showDate(c.levosimendanDate)].filter(Boolean).join(', ') : 'nie zaznaczono'],
+        ['Inne leczenie', ifFilled(c.otherTreatment)]
+      ]],
+      ['Echokardiografia', c.echoNotDone ? [['Badanie', 'nie wykonano']] : [
+        ['Data badania', showDate(c.echoDate) || '—'],
+        ['Jamy serca', [c.echoLk && 'LK: ' + c.echoLk, c.echoPk && 'PK: ' + c.echoPk, c.echoPp && 'PP: ' + c.echoPp, c.echoLp && 'LP: ' + c.echoLp].filter(Boolean).join(' | ') || '—'],
+        ['Zastawka mitralna', ifFilled(c.echoMitral)],
+        ['Zastawka aortalna', ifFilled(c.echoAortic)],
+        ['Zastawka trójdzielna', ifFilled(c.echoTricuspid)],
+        ['Zastawka TP', ifFilled(c.echoPulmonary)],
+        ['Parametry', [c.echoEf && 'EF ' + c.echoEf + '%', c.echoRvsp && 'RVSP ' + c.echoRvsp + ' mmHg', c.echoTapse && 'TAPSE ' + c.echoTapse + ' mm', c.echoFac && 'FAC ' + c.echoFac + '%', c.echoLvsi && 'LVSI ' + c.echoLvsi].filter(Boolean).join(', ') || '—'],
+        ['Osierdzie', ifFilled(c.echoPericardium)]
+      ]],
+      ['Cewnikowanie', c.cathNotDone ? [['Badanie', 'nie wykonano']] : [
+        ['Data cewnikowania', showDate(c.cathDate) || '—'],
+        ['Hemodynamika', [c.cathCo && 'CO ' + c.cathCo + ' l/min', c.cathCi && 'CI ' + c.cathCi + ' l/min/m²', c.cathPcwp && 'PCWP ' + c.cathPcwp + ' mmHg', c.cathSv && 'SV ' + c.cathSv + ' ml', c.cathMpap && 'mPAP ' + c.cathMpap + ' mmHg', c.cathPvr && 'PVR ' + c.cathPvr + ' WU', c.cathPapi && 'PAPi ' + c.cathPapi].filter(Boolean).join(', ') || '—']
+      ]],
+      ['Koronarografia i AngioTK', [
+        ...(c.coroNotDone ? [['Koronarografia', 'nie wykonano']] : [
+          ['Data koronarografii', showDate(c.coroDate) || '—'],
+          ['% zwężenia', [c.coroLm && 'Pień LTW: ' + c.coroLm, c.coroLad && 'GPZ: ' + c.coroLad, c.coroCx && 'GO: ' + c.coroCx, c.coroRca && 'PTW: ' + c.coroRca].filter(Boolean).join(', ') || '—'],
+          ['Inne (koronarografia)', ifFilled(c.coroOther)]
+        ]),
+        ['AngioTK', ifFilled(c.angioCt)]
+      ]],
+      ['Dostępy naczyniowe', [['', c.vascularAccess || '—']]],
+      ['Opis zgłoszenia', [['', item.description || '—']]],
+      ['Lekarz kierujący i zgłoszenie', [
+        ['Lekarz kierujący', [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—'],
+        ['Szpital / Ośrodek', ifFilled(c.senderCentre)],
+        ['Tel. kom. lekarza', ifFilled(c.senderPhone)],
+        ['Powiadomienie e-mail', ifFilled(item.recipient)],
+        ['Status powiadomienia', ifFilled(item.mailStatus)]
+      ]]
+    ];
+
+    if (Array.isArray(c.attachments) && c.attachments.length) {
+      const fmtSize = b => {
+        if (!b && b !== 0) return '';
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1).replace('.', ',') + ' KB';
+        return (b / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+      };
+      sections.push(['Załączone pliki', c.attachments.map((a, idx) => [
+        'Plik ' + (idx + 1),
+        a.sizeBytes ? `${a.fileName} (${fmtSize(a.sizeBytes)})` : (a.fileName || '—')
+      ])]);
+    }
+
+    if (item.consultationResponse) {
+      sections.push(['Odpowiedź konsultacyjna zespołu', [
+        ['Data odpowiedzi', formatUtc(item.consultationUpdatedUtc)],
+        ['', item.consultationResponse]
+      ]]);
+    }
+
+    return sections.map(([heading, rows]) => [
+      heading,
+      rows.filter(([label, val]) => !(val === null && label))
+    ]);
+  }
+
   function buildSections(item) {
     const saved = parseClinical(item);
     const c = saved || {};
+    if (saved && isShockReport(item)) return buildShockSections(item, c);
     const has = (list, x) => Array.isArray(c[list]) && c[list].includes(x);
 
     const patient = ['Dane pacjenta', [
@@ -133,7 +260,7 @@
         ]],
         ['Leki przyjmowane na stałe', [['', c.regularMedications || '—']]],
         ['Klasa ryzyka i sPESI', [
-          ['Klasa ryzyka', has('riskFactors', 'Kaszub') ? 'wysokiego (Kaszub - pacjent wysokiego ryzyka)' : (c.riskClass || '—')],
+          ['Klasa ryzyka', c.riskClass || '—'],
           ['Wynik sPESI', score],
           ['Składowe sPESI', [c.ageOver80 && 'Wiek >80 lat', ...(c.spesi || []).map(x => SPESI_NAMES[x] || x)].filter(Boolean).join(', ') || 'nie zaznaczono']
         ]],
@@ -186,7 +313,7 @@
     }
 
     if (item.consultationResponse) {
-      sections.push(['Odpowiedź konsultacyjna administratora', [
+      sections.push(['Odpowiedź konsultacyjna zespołu', [
         ['Data odpowiedzi', formatUtc(item.consultationUpdatedUtc)],
         ['', item.consultationResponse]
       ]]);
@@ -343,14 +470,20 @@
       ctx.fillRect(0, 0, W, H);
 
       if (isFirst) {
+        const shock = isShockReport(item);
         // Document title
         ctx.fillStyle = BLACK;
-        ctx.font = `700 24px ${FONT_FAMILY}`;
-        ctx.fillText('RAPORT ZGŁOSZENIA PACJENTA', M, 54);
+        ctx.font = shock ? `700 20px ${FONT_FAMILY}` : `700 23px ${FONT_FAMILY}`;
+        ctx.fillText(shock ? 'WSTRZĄS KARDIOGENNY — KARTA ZGŁOSZENIA CHOREGO' : 'RAPORT ZGŁOSZENIA PACJENTA — PERT', M, 54);
 
         ctx.fillStyle = MUTED;
         ctx.font = `400 13px ${FONT_FAMILY}`;
-        ctx.fillText('formularz anny:) — Portal zgłoszeń (dane testowe)', M, 75);
+        ctx.fillText(
+          shock
+            ? 'I Klinika Kardiologii UCK Gdańsk • Shock Team, tel.: 693 260 264 (dane testowe)'
+            : 'I Klinika Kardiologii UCK Gdańsk — Portal zgłoszeń PERT (dane testowe)',
+          M, 75
+        );
 
         // Clean horizontal rule under title
         ctx.strokeStyle = RULE;
@@ -583,7 +716,7 @@
 
       pCtx.fillStyle = MUTED;
       pCtx.font = `400 11.5px ${FONT_FAMILY}`;
-      pCtx.fillText('Wygenerowano z portalu formularz anny:) • Dane testowe', M, FOOTER_Y + 2);
+      pCtx.fillText('Wygenerowano z portalu I Klinika Kardiologii UCK Gdańsk • Dane testowe', M, FOOTER_Y + 2);
       const pageLabel = `Strona ${i + 1} z ${totalPages}`;
       pCtx.fillText(pageLabel, W - M - pCtx.measureText(pageLabel).width, FOOTER_Y + 2);
     }
@@ -634,11 +767,14 @@
 
     const header = document.createElement('div');
     header.className = 'ps-header';
+    const shock = isShockReport(item);
     const h1 = document.createElement('h1');
-    h1.textContent = 'Raport zgłoszenia pacjenta';
+    h1.textContent = shock ? 'Wstrząs kardiogenny — Karta zgłoszenia chorego' : 'Raport zgłoszenia pacjenta — PERT';
     const sub = document.createElement('p');
     sub.className = 'ps-sub';
-    sub.textContent = 'formularz anny:) — Portal zgłoszeń (dane testowe)';
+    sub.textContent = shock
+      ? 'I Klinika Kardiologii UCK Gdańsk • Shock Team, tel.: 693 260 264 (dane testowe)'
+      : 'I Klinika Kardiologii UCK Gdańsk — Portal zgłoszeń PERT (dane testowe)';
     const meta = document.createElement('div');
     meta.className = 'ps-meta';
     for (const [k, v] of [

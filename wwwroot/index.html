@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>formularz anny:) — nowe zgłoszenie</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/public.js"></script></head>
-<body><header class="top"><a class="brand" href="/">formularz anny:)<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT UCK</a></div></header>
+<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/public.js"></script></head>
+<body><header class="top"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT / Shock UCK</a></div></header>
 <main class="public-layout">
-<h1>Zgłoszenie pacjenta</h1>
+<nav class="form-switcher" aria-label="Wybór formularza zgłoszeniowego">
+<a class="switch-tab switch-pert active" href="/" aria-current="page">PERT <span>Zatorowość płucna</span></a>
+<a class="switch-tab switch-shock" href="/shock.html">Shock Team <span>Wstrząs kardiogenny</span></a>
+</nav>
+<h1>Zgłoszenie pacjenta — PERT</h1>
 <p class="quiet">Wersja testowa. Wpisuj wyłącznie fikcyjne dane.</p>
 <form id="submission" method="post" autocomplete="off">
 <div class="data">
@@ -95,14 +99,12 @@
 <label class="check"><input id="kidneyDisease" name="riskFactors" type="checkbox" value="choroba nerek">Przewlekła choroba nerek</label>
 <fieldset id="kidneyDiseaseDetails" class="nested" hidden disabled><label>GFR <small>(ml/min/1,73 m²)</small><input name="gfr" type="number" min="0" step="any"></label></fieldset>
 <label class="check"><input name="riskFactors" type="checkbox" value="ŻChZZ w wywiadzie">Żylna choroba zakrzepowo-zatorowa w wywiadzie</label>
-<label class="check"><input id="kaszub" name="riskFactors" type="checkbox" value="Kaszub">Kaszub</label>
 <div class="other"><label class="check"><input id="riskOther" name="riskFactors" type="checkbox" value="inne">Inne:</label><input name="riskFactorOther" maxlength="500" aria-label="Inny czynnik ryzyka" disabled></div>
 </div></fieldset>
 <label>Leki przyjmowane na stałe<textarea name="regularMedications" rows="4" maxlength="4000" placeholder="Nazwa leku, dawka, dawkowanie…"></textarea></label>
 <fieldset id="riskClassBox"><legend>Klasa ryzyka</legend><div class="choices two">
 <label><input name="riskClass" type="radio" value="niskiego">niskiego</label><label><input name="riskClass" type="radio" value="umiarkowanego-niskiego">umiarkowanego-niskiego</label>
-<label><input name="riskClass" type="radio" value="umiarkowanego-wysokiego">umiarkowanego-wysokiego</label><label><input name="riskClass" type="radio" value="wysokiego">wysokiego</label></div>
-<p id="kaszubNote" class="score" role="status" hidden>Kaszub - pacjent wysokiego ryzyka</p></fieldset>
+<label><input name="riskClass" type="radio" value="umiarkowanego-wysokiego">umiarkowanego-wysokiego</label><label><input name="riskClass" type="radio" value="wysokiego">wysokiego</label></div></fieldset>
 <fieldset><legend>sPESI</legend><div class="stack"><div class="fields checks">
 <label class="check auto"><input id="ageOver80" type="checkbox" disabled><span>Wiek &gt;80 lat <small id="ageHint">(liczony z daty urodzenia)</small></span></label>
 <label class="check"><input name="spesi" type="checkbox" value="nowotwór"><span>Nowotwór złośliwy <small hidden>(z czynników ryzyka)</small></span></label>
@@ -180,4 +182,6 @@
 </div>
 <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
 <button id="again" hidden>Nowe zgłoszenie</button>
-</main></body></html>
+</main>
+<footer>I Klinika Kardiologii UCK Gdańsk &bull; Stronę wykonała Anna Iwanowska</footer>
+</body></html>

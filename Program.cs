@@ -91,7 +91,7 @@ if (string.IsNullOrWhiteSpace(password) || password.Length < 5)
     throw new InvalidOperationException("Set Portal__DemoPassword (minimum 5 characters). See README.");
 var sql = builder.Configuration.GetConnectionString("AzureSql");
 var usingAzure = !string.IsNullOrWhiteSpace(sql);
-var reasons = new[] { "A", "B", "C" };
+var reasons = new[] { "PERT", "Wstrząs kardiogenny", "A", "B", "C" };
 var clinicalJson = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 var statuses = new[] { "Nowe", "W trakcie", "Obsłużone", "Archiwalne" };
 // On Azure App Service only the HOME folder survives a new deployment.

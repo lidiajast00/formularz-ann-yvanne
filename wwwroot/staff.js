@@ -54,8 +54,119 @@ function attachmentsBox(item){
   sec.append(h,ul);
   return sec;
 }
+function isShockCase(item){
+  const c=clinicalOf(item);
+  return (c&&c.formType==='SHOCK')||item.reason==='Wstrząs kardiogenny';
+}
+function formLabelOf(item){
+  return isShockCase(item)?'Wstrząs kardiogenny':'PERT';
+}
+function shockSections(item,c){
+  const bp=(c.sbp||c.dbp)?`${c.sbp||'—'}/${c.dbp||'—'} mmHg`:'';
+  const scaiText=c.scaiStage?(`${c.scaiStage}${c.scaiArrestModifier?' + Arrest (RKO)':''}`):(c.scaiArrestModifier?'Modyfikator Arrest (RKO)':'');
+  const patient=['Dane pacjenta',[
+    ['Pacjent',item.firstName+' '+item.lastName],
+    ['PESEL',ifFilled(c.pesel)],
+    ['Telefon pacjenta',item.phone||''],
+    ['Data i godzina zgłoszenia',showDate(c.reportDateTime)],
+    ['Masa ciała',unit(c.weight,'kg')],
+    ['Wzrost',unit(c.height,'cm')],
+    ['BMI',unit(c.bmi,'kg/m²')]
+  ]];
+  const sender=['Lekarz kierujący i zgłoszenie',[
+    ['Lekarz kierujący',[item.senderFirst,item.senderLast].filter(Boolean).join(' ')],
+    ['Szpital / Ośrodek',c.senderCentre||''],
+    ['Tel. kom. lekarza',ifFilled(c.senderPhone)],
+    ['GUID pacjenta',item.patientId],
+    ['Powiadomienie dla',item.recipient||''],
+    ['Status e-mail',item.mailStatus||'']
+  ]];
+  const description=['Opis zgłoszenia',[['',item.description]]];
+  return [
+    patient,
+    ['Rozpoznanie wstrząsu',[
+      ['Od kiedy?',c.shockSince],
+      ['SBP <90 mmHg lub aminy',c.sbpUnder90OrPressors],
+      ['Cechy hipoperfuzji',listed(c.hypoperfusionSigns)],
+      ['Powrót włośniczkowy >3 sek',c.capillaryRefillOver3s]
+    ]],
+    ['Etiologia i faza SCAI',[
+      ['Wstępna etiologia',listed(c.etiology)],
+      ['Inna etiologia',ifFilled(c.etiologyOtherText)],
+      ['Faza wstrząsu wg SCAI',scaiText]
+    ]],
+    ['Stan kliniczny',[
+      ['Data oceny',showDate(c.clinicalDate)],
+      ['SBP / DBP',bp],
+      ['MAP',unit(c.map,'mmHg')],
+      ['HR',unit(c.heartRate,'/min')],
+      ['Rytm',listed(c.heartRhythm)],
+      ['Inny rytm',ifFilled(c.heartRhythmOther)],
+      ['Diureza godzinowa',unit(c.hourlyDiuresis,'ml/h')],
+      ['Skóra',c.skinTemp],
+      ['Zastój nad płucami',c.lungCongestion],
+      ['Zaburzenia świadomości',c.consciousnessDisorders==='tak'&&c.consciousnessNote?`tak (${c.consciousnessNote})`:c.consciousnessDisorders],
+      ['Sedacja',c.sedation==='tak'&&c.sedationNote?`tak (${c.sedationNote})`:c.sedation]
+    ]],
+    ['Badania laboratoryjne',[
+      ['Data badań',showDate(c.labDate)],
+      ['Hb / Htk / RBC',[c.hb&&'Hb '+c.hb,c.htk&&'Htk '+c.htk+'%',c.rbc&&'RBC '+c.rbc].filter(Boolean).join(' • ')],
+      ['WBC / Plt',[c.wbc&&'WBC '+c.wbc,c.plt&&'Plt '+c.plt].filter(Boolean).join(' • ')],
+      ['APTT / INR',[c.aptt&&'APTT '+c.aptt+' s',c.inr&&'INR '+c.inr].filter(Boolean).join(' • ')],
+      ['Gazometria',[c.ph&&'pH '+c.ph,c.po2&&'pO2 '+c.po2+' mmHg',c.pco2&&'pCO2 '+c.pco2+' mmHg',c.lactate&&'Lac '+c.lactate+' mmol/l',c.svo2&&'SvO2 '+c.svo2+'%'].filter(Boolean).join(' • ')],
+      ['K+ / Glukoza / CRP',[c.potassium&&'K+ '+c.potassium,c.glucose&&'Glu '+c.glucose,c.crp&&'CRP '+c.crp].filter(Boolean).join(' • ')],
+      ['Cr / GFR',[c.creatinine&&'Cr '+c.creatinine,c.gfr&&'GFR '+c.gfr+' ml/min/1,73 m²'].filter(Boolean).join(' • ')],
+      ['AST / ALT / GGTP',[c.ast&&'AST '+c.ast,c.alt&&'ALT '+c.alt,c.ggtp&&'GGTP '+c.ggtp].filter(Boolean).join(' • ')],
+      ['Inne badania lab.',ifFilled(c.labOther)]
+    ]],
+    ['Aktualne leczenie',[
+      ['Wentylacja mechaniczna',c.mechanicalVentilation],
+      ['CVVHDF',c.cvvhdf],
+      ['MCS',listed(c.mcs)],
+      ['Aminy presyjne / inotropowe',c.pressors],
+      ...(c.pressorList||[]).map((a,i)=>['Amina '+(i+1),[a.name||'bez nazwy',a.concentration&&'stężenie '+a.concentration,a.flow&&'przepływ '+a.flow+' ml/h'].filter(Boolean).join(', ')]),
+      ['Eskalacja dawek w ciągu 24 godz.',ifFilled(c.pressorEscalation24h)],
+      ['Levosimendan',c.levosimendan?['tak',c.levosimendanFlow&&c.levosimendanFlow+' ml/h',c.levosimendanDate&&'data '+showDate(c.levosimendanDate)].filter(Boolean).join(', '):'nie zaznaczono'],
+      ['Inne leczenie',ifFilled(c.otherTreatment)]
+    ]],
+    ['Echokardiografia',c.echoNotDone?[['Badanie','nie wykonano']]:[
+      ['Data badania',showDate(c.echoDate)],
+      ['LK / PK',[c.echoLk&&'LK: '+c.echoLk,c.echoPk&&'PK: '+c.echoPk].filter(Boolean).join(' | ')],
+      ['PP / LP',[c.echoPp&&'PP: '+c.echoPp,c.echoLp&&'LP: '+c.echoLp].filter(Boolean).join(' | ')],
+      ['Zastawka mitralna',ifFilled(c.echoMitral)],
+      ['Zastawka aortalna',ifFilled(c.echoAortic)],
+      ['Zastawka trójdzielna',ifFilled(c.echoTricuspid)],
+      ['Zastawka TP',ifFilled(c.echoPulmonary)],
+      ['EF / FAC',[c.echoEf&&'EF '+c.echoEf+'%',c.echoFac&&'FAC '+c.echoFac+'%'].filter(Boolean).join(' • ')],
+      ['RVSP / TAPSE',[c.echoRvsp&&'RVSP '+c.echoRvsp+' mmHg',c.echoTapse&&'TAPSE '+c.echoTapse+' mm'].filter(Boolean).join(' • ')],
+      ['LVSI',ifFilled(c.echoLvsi)],
+      ['Osierdzie',ifFilled(c.echoPericardium)]
+    ]],
+    ['Cewnikowanie',c.cathNotDone?[['Badanie','nie wykonano']]:[
+      ['Data cewnikowania',showDate(c.cathDate)],
+      ['CO / CI',[c.cathCo&&'CO '+c.cathCo+' l/min',c.cathCi&&'CI '+c.cathCi+' l/min/m²'].filter(Boolean).join(' • ')],
+      ['PCWP / SV',[c.cathPcwp&&'PCWP '+c.cathPcwp+' mmHg',c.cathSv&&'SV '+c.cathSv+' ml'].filter(Boolean).join(' • ')],
+      ['mPAP / PVR / PAPi',[c.cathMpap&&'mPAP '+c.cathMpap+' mmHg',c.cathPvr&&'PVR '+c.cathPvr+' WU',c.cathPapi&&'PAPi '+c.cathPapi].filter(Boolean).join(' • ')]
+    ]],
+    ['Koronarografia i AngioTK',[
+      ...(c.coroNotDone?[['Koronarografia','nie wykonano']]:[
+        ['Data koronarografii',showDate(c.coroDate)],
+        ['Pień LTW',ifFilled(c.coroLm)],
+        ['GPZ',ifFilled(c.coroLad)],
+        ['GO',ifFilled(c.coroCx)],
+        ['PTW',ifFilled(c.coroRca)],
+        ['Inne (koronarografia)',ifFilled(c.coroOther)]
+      ]),
+      ['AngioTK',ifFilled(c.angioCt)]
+    ]],
+    ['Dostępy naczyniowe',[['',c.vascularAccess||'—']]],
+    description,
+    sender
+  ];
+}
 function caseSections(item){
   const saved=clinicalOf(item),c=saved||{},has=(list,x)=>(c[list]||[]).includes(x);
+  if(saved&&isShockCase(item))return shockSections(item,c);
   const sender=['Zgłoszenie',[
     ['Wypełnia',[item.senderFirst,item.senderLast].filter(Boolean).join(' ')],['PWZ osoby wypełniającej',ifFilled(item.senderPwz)],
     ['Ośrodek zgłaszający',saved?c.senderCentre:null],['GUID pacjenta',item.patientId],
@@ -87,7 +198,7 @@ function caseSections(item){
       ['GFR',has('riskFactors','choroba nerek')?unit(c.gfr,'ml/min/1,73 m²'):null],
       ['Inne czynniki',has('riskFactors','inne')?c.riskFactorOther:null]]],
     ['Leki przyjmowane na stałe',[['',c.regularMedications]]],
-    ['Klasa ryzyka i sPESI',[['Klasa ryzyka',has('riskFactors','Kaszub')?'wysokiego (Kaszub - pacjent wysokiego ryzyka)':c.riskClass],['Wynik sPESI',score],
+    ['Klasa ryzyka i sPESI',[['Klasa ryzyka',c.riskClass],['Wynik sPESI',score],
       ['Składowe sPESI',[c.ageOver80&&'Wiek >80 lat',...(c.spesi||[]).map(x=>names[x]||x)].filter(Boolean).join(', ')||'nie zaznaczono']]],
     ['Badania laboratoryjne',[
       ['Troponina',c.troponinValue?[c.troponinType,c.troponinValue,c.troponinUnit||'(brak jednostki)'].filter(Boolean).join(' '):''],
@@ -295,13 +406,15 @@ function render(){
   $('done').textContent=records.filter(r=>r.status==='Obsłużone').length;
   $('archived').textContent=records.filter(r=>r.status==='Archiwalne').length;
   const q=$('search').value.trim().toLocaleLowerCase('pl');
+  const typeFilter=$('type-filter').value;
   const filter=$('filter').value;
   const dateFrom=$('date-from').value;
   const dateTo=$('date-to').value;
   $('date-to').min=dateFrom||'';
   $('date-from').max=dateTo||'';
-  $('clear-filters').hidden=!(q||dateFrom||dateTo||filter!=='Aktywne');
+  $('clear-filters').hidden=!(q||dateFrom||dateTo||filter!=='Aktywne'||typeFilter!=='Wszystkie');
   const rows=records.filter(r=>{
+    if(typeFilter!=='Wszystkie'&&formLabelOf(r)!==typeFilter)return false;
     const matchesStatus=filter==='Wszystkie'?true:(filter==='Aktywne'?r.status!=='Archiwalne':r.status===filter);
     if(!matchesStatus)return false;
     if(dateFrom||dateTo){
@@ -310,7 +423,7 @@ function render(){
       if(dateFrom&&day<dateFrom)return false;
       if(dateTo&&day>dateTo)return false;
     }
-    return [r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,r.senderPwz,r.patientId,r.number,r.recipient].join(' ').toLocaleLowerCase('pl').includes(q);
+    return [r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,r.senderPwz,r.patientId,r.number,r.recipient,formLabelOf(r)].join(' ').toLocaleLowerCase('pl').includes(q);
   });
   $('rows').replaceChildren();
   if(!rows.length){
@@ -326,8 +439,18 @@ function render(){
     const isArchived=item.status==='Archiwalne';
     if(isArchived)tr.className='archived-row';
     const utc=item.createdUtc.endsWith('Z')?item.createdUtc:item.createdUtc+'Z';
-    const vals=[`${item.firstName} ${item.lastName}`,item.phone||'',item.email||'',item.reason||'',new Date(utc).toLocaleString('en-GB')];
-    for(const val of vals){const td=document.createElement('td');td.textContent=val;tr.append(td);}
+    const vals=[`${item.firstName} ${item.lastName}`,item.phone||'',item.email||'',null,new Date(utc).toLocaleString('en-GB')];
+    for(let ci=0;ci<vals.length;ci++){
+      const td=document.createElement('td');
+      if(ci===3){
+        const kind=document.createElement('span');
+        const shock=isShockCase(item);
+        kind.className='kind-badge '+(shock?'shock':'pert');
+        kind.textContent=shock?'Wstrząs kardiogenny':'PERT';
+        td.append(kind);
+      }else td.textContent=vals[ci];
+      tr.append(td);
+    }
     const details=document.createElement('details');
     const head=document.createElement('summary');head.textContent='Szczegóły';details.append(head);
     const {tr:full}=caseRow(item);
@@ -402,4 +525,4 @@ function render(){
 async function load(){try{const r=await fetch('/api/staff/submissions',{cache:'no-store'});if(r.status===401||r.status===403){showLogin();return;}if(!r.ok)throw new Error('Nie udało się pobrać zgłoszeń.');records=await r.json();showDashboard();render();}catch(err){if($('dashboard').hidden){showLogin();$('login-message').textContent=err.message;}else report(err.message);}}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-message').textContent='';const submit=e.currentTarget.querySelector('button');submit.disabled=true;try{const r=await request('/api/login','POST',{password:$('login-form').elements.password.value});if(!r.ok)throw new Error(r.status===429?'Limit prób. Poczekaj kilka minut.':'Logowanie nie powiodło się.');$('login-form').reset();await load();}catch(err){$('login-message').textContent=err.message;}finally{submit.disabled=false;}});
 $('logout').addEventListener('click',async()=>{try{const r=await request('/api/logout','POST');if(!r.ok&&r.status!==401)throw new Error('Wylogowanie nie powiodło się.');showLogin();}catch(err){report(err.message);}});
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('date-from').addEventListener('change',render);$('date-to').addEventListener('change',render);$('clear-filters').addEventListener('click',()=>{$('search').value='';$('filter').value='Aktywne';$('date-from').value='';$('date-to').value='';render();});load();
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('type-filter').addEventListener('change',render);$('filter').addEventListener('change',render);$('date-from').addEventListener('change',render);$('date-to').addEventListener('change',render);$('clear-filters').addEventListener('click',()=>{$('search').value='';$('type-filter').value='Wszystkie';$('filter').value='Aktywne';$('date-from').value='';$('date-to').value='';render();});load();
