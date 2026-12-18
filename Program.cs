@@ -70,7 +70,7 @@ var allowedAttachmentExtensions = new Dictionary<string, string>(StringComparer.
 
 static string SanitizeAttachmentName(string? rawName, string ext) {
     var baseName = Path.GetFileName(rawName?.Trim() ?? "");
-    var clean = new string(baseName.Where(ch => !char.IsControl(ch) && ch is not '/' and not '\' and not ':' and not '*' and not '?' and not '"' and not '<' and not '>' and not '|').ToArray()).Trim();
+    var clean = new string(baseName.Where(ch => !char.IsControl(ch) && ch != '/' && ch != '\\' && ch != ':' && ch != '*' && ch != '?' && ch != '"' && ch != '<' && ch != '>' && ch != '|').ToArray()).Trim();
     if (string.IsNullOrWhiteSpace(clean)) clean = "zalacznik" + ext;
     if (clean.Length > 160) {
         var stem = Path.GetFileNameWithoutExtension(clean);
@@ -96,11 +96,11 @@ var clinicalJson = new JsonSerializerOptions { Encoder = JavaScriptEncoder.Unsaf
 var statuses = new[] { "Nowe", "W trakcie", "Obsłużone", "Archiwalne" };
 // On Azure App Service only the HOME folder survives a new deployment.
 var databasePath = "patient-demo.db";
-var attachmentsDir = Path.Combine(builder.Environment.ContentRootPath, "data", "attachments");
+var attachmentsDir = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "data", "attachments"));
 if (builder.Configuration["WEBSITE_SITE_NAME"] is { Length: > 0 } && builder.Configuration["HOME"] is { Length: > 0 } home) {
     Directory.CreateDirectory(Path.Combine(home, "data"));
     databasePath = Path.Combine(home, "data", "patient-demo.db");
-    attachmentsDir = Path.Combine(home, "data", "attachments");
+    attachmentsDir = Path.GetFullPath(Path.Combine(home, "data", "attachments"));
 }
 Directory.CreateDirectory(attachmentsDir);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = MaxMultipartBodyBytes);
