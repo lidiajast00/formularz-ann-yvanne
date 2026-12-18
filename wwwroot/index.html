@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>formularz anny:) — nowe zgłoszenie</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/public.js"></script></head>
-<body><header class="top"><a class="brand" href="/">formularz anny:)<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Intranet (Sprawdź konsultację)</a><a href="/staff.html" class="link panel-link">Panel administratora</a></div></header>
+<body><header class="top"><a class="brand" href="/">formularz anny:)<span>Portal zgłoszeń</span></a><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT UCK</a></div></header>
 <main class="public-layout">
 <h1>Zgłoszenie pacjenta</h1>
 <p class="quiet">Wersja testowa. Wpisuj wyłącznie fikcyjne dane.</p>
@@ -145,6 +145,13 @@
 <label>Opis zgłoszenia<textarea name="description" rows="6" maxlength="4000" placeholder="Wpisz opis zgłoszenia…" required></textarea></label>
 <fieldset><legend>Osoba wypełniająca</legend>
 <div class="fields sender"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200"></label></div></fieldset>
+<fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
+<div class="attachment-picker">
+<input id="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
+<small class="quiet">Możesz dodać do 5 plików (PDF, JPG, PNG, DOCX, XLSX, DICOM, ZIP; maks. 10 MB na plik, łącznie 20 MB).</small>
+<p id="attachment-error" class="message error" role="alert"></p>
+<ul id="attachment-list" class="attachment-list" hidden></ul>
+</div></fieldset>
 </div>
 <aside>
 <fieldset><legend>Powiadomienie</legend>
@@ -168,7 +175,7 @@
 <div class="report-actions">
 <button type="button" id="download-pdf-btn">Pobierz raport PDF</button>
 <button type="button" class="secondary" id="print-report-btn">Drukuj raport</button>
-<a href="/intranet.html" class="link intranet-link">Przejdź do Intranetu</a>
+<a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a>
 </div>
 </div>
 <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>

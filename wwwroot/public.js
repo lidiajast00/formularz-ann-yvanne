@@ -2,6 +2,7 @@
 const byId=id=>document.getElementById(id);
 const form=byId('submission'),recipient=byId('recipient'),notify=byId('notify');
 let lastSubmittedReport=null;
+let selectedFiles=[];
 function message(text,error=false){
   byId('message').textContent=text;
   byId('message').classList.toggle('error',error);
@@ -165,6 +166,62 @@ fetch('/api/mail-mode').then(r=>r.json()).then(data=>{
   notify.disabled=!data.enabled;
   byId('mailHint').textContent=data.enabled?'Gmail. Tylko zatwierdzone adresy testowe.':'jeszcze nie wlaczylam protokolu pocztowego golebia';
 }).catch(()=>{byId('mailHint').textContent='Nie udało się sprawdzić konfiguracji poczty.';});
+
+const MAX_FILES=5,MAX_FILE_BYTES=10*1024*1024,MAX_TOTAL_BYTES=20*1024*1024;
+const ALLOWED_EXTS=new Set(['.pdf','.jpg','.jpeg','.png','.webp','.heic','.doc','.docx','.xls','.xlsx','.txt','.csv','.rtf','.dcm','.dicom','.zip']);
+function formatBytes(b){
+  if(b<1024)return b+' B';
+  if(b<1024*1024)return (b/1024).toFixed(1).replace('.',',')+' KB';
+  return (b/(1024*1024)).toFixed(2).replace('.',',')+' MB';
+}
+function fileExt(name){
+  const idx=String(name||'').lastIndexOf('.');
+  return idx>=0?name.slice(idx).toLowerCase():'';
+}
+function renderAttachmentList(){
+  const list=byId('attachment-list');
+  list.replaceChildren();
+  list.hidden=!selectedFiles.length;
+  selectedFiles.forEach((file,i)=>{
+    const li=document.createElement('li');
+    const info=document.createElement('span');
+    info.className='att-name';
+    info.textContent=`${file.name} (${formatBytes(file.size)})`;
+    const rm=document.createElement('button');
+    rm.type='button';
+    rm.className='secondary att-remove';
+    rm.textContent='Usuń';
+    rm.onclick=()=>{
+      selectedFiles.splice(i,1);
+      byId('attachment-error').textContent='';
+      renderAttachmentList();
+    };
+    li.append(info,rm);
+    list.append(li);
+  });
+}
+byId('attachments').addEventListener('change',e=>{
+  const errEl=byId('attachment-error');
+  errEl.textContent='';
+  const incoming=Array.from(e.target.files||[]);
+  e.target.value='';
+  if(!incoming.length)return;
+  const errors=[];
+  let total=selectedFiles.reduce((acc,f)=>acc+f.size,0);
+  for(const f of incoming){
+    if(selectedFiles.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))continue;
+    if(selectedFiles.length>=MAX_FILES){errors.push(`Możesz dodać maksymalnie ${MAX_FILES} plików.`);break;}
+    if(f.size<=0){errors.push(`Plik „${f.name}” jest pusty.`);continue;}
+    if(f.size>MAX_FILE_BYTES){errors.push(`Plik „${f.name}” przekracza limit 10 MB.`);continue;}
+    if(!ALLOWED_EXTS.has(fileExt(f.name))){errors.push(`Nieobsługiwany typ pliku: „${f.name}”.`);continue;}
+    if(total+f.size>MAX_TOTAL_BYTES){errors.push('Łączny rozmiar załączników nie może przekraczać 20 MB.');break;}
+    selectedFiles.push(f);
+    total+=f.size;
+  }
+  if(errors.length)errEl.textContent=errors.join(' ');
+  renderAttachmentList();
+});
+
 form.onsubmit=async e=>{
   e.preventDefault();
   const data=Object.fromEntries(new FormData(form));
@@ -185,9 +242,21 @@ form.onsubmit=async e=>{
     const tokenResponse=await fetch('/api/csrf',{cache:'no-store'});
     if(!tokenResponse.ok)throw new Error('Odśwież stronę.');
     const {token}=await tokenResponse.json();
-    const res=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify(data)});
+    let res;
+    if(selectedFiles.length){
+      const fd=new FormData();
+      fd.append('payload',JSON.stringify(data));
+      for(const f of selectedFiles)fd.append('files',f,f.name);
+      res=await fetch('/api/submissions',{method:'POST',headers:{'X-CSRF-TOKEN':token},body:fd});
+    }else{
+      res=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify(data)});
+    }
     const result=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(result.message || (res.status===429?'Spróbuj ponownie za minutę.':'Nie potwierdzono zapisu. Sprawdź panel przed ponowną próbą.'));
+    if(Array.isArray(result.attachments)&&result.attachments.length){
+      data.clinical=data.clinical||{};
+      data.clinical.attachments=result.attachments;
+    }
     lastSubmittedReport={
       number:result.number,
       patientId:result.patientId,
@@ -205,6 +274,7 @@ form.onsubmit=async e=>{
       recipient:data.notify?(data.recipient||''):'',
       clinical:data.clinical
     };
+    selectedFiles=[];byId('attachment-error').textContent='';renderAttachmentList();
     form.reset();resetPressors();toggleRecipient();syncClinical();form.hidden=true;
     byId('again').hidden=false;
     message('Zapisano '+result.number+'\n'+new Date(result.createdUtc).toLocaleString('en-GB')+'\nGUID pacjenta: '+result.patientId+'\nZapisz GUID oraz ustawione hasło — użyjesz ich w Intranecie, aby odczytać odpowiedź administratora.\n'+result.mailStatus);

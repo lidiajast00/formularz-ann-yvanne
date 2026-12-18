@@ -34,3 +34,6 @@ secrets.json
 *.zip
 backup/
 backups/
+
+# Local attachments and data
+data/

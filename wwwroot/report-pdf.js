@@ -172,6 +172,19 @@
 
     sections.push(description, sender);
 
+    if (saved && Array.isArray(saved.attachments) && saved.attachments.length) {
+      const fmtSize = b => {
+        if (!b && b !== 0) return '';
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1).replace('.', ',') + ' KB';
+        return (b / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+      };
+      sections.push(['Załączone pliki', saved.attachments.map((a, idx) => [
+        'Plik ' + (idx + 1),
+        a.sizeBytes ? `${a.fileName} (${fmtSize(a.sizeBytes)})` : (a.fileName || '—')
+      ])]);
+    }
+
     if (item.consultationResponse) {
       sections.push(['Odpowiedź konsultacyjna administratora', [
         ['Data odpowiedzi', formatUtc(item.consultationUpdatedUtc)],
@@ -299,20 +312,20 @@
   }
 
   function renderReportCanvases(item) {
-    // A4 at 200 DPI: 1654 x 2339 px; draw in logical units 827 x 1169.5 with scale(2, 2)
+    // A4 at 200 DPI: 1654 x 2339 px; logical coordinates 827 x 1169.5 (~1.389 px = 1 pt on A4)
     const SCALE = 2;
     const W = 827;
     const H = 1169.5;
-    const M = 46;
+    const M = 48;
     const CONTENT_W = W - M * 2;
-    const FOOTER_Y = H - 36;
-    const BOTTOM_LIMIT = H - 56;
-    const FONT_FAMILY = '"Segoe UI", Arial, Helvetica, sans-serif';
-    const NAVY = '#1b2f5b';
-    const TINT = '#e8edf7';
-    const LINE = '#cfd6e2';
-    const INK = '#1e1e1e';
-    const SOFT = '#555555';
+    const FOOTER_Y = H - 34;
+    const BOTTOM_LIMIT = H - 58;
+    const FONT_FAMILY = 'Arial, "Segoe UI", Helvetica, sans-serif';
+    const BLACK = '#000000';
+    const DARK = '#1a1a1a';
+    const MUTED = '#333333';
+    const RULE = '#000000';
+    const SUBRULE = '#777777';
 
     const canvases = [];
     let ctx = null;
@@ -325,66 +338,88 @@
       ctx = canvas.getContext('2d');
       ctx.scale(SCALE, SCALE);
 
-      // White A4 background
+      // Pure white A4 background (no colored bars or tinted boxes for crisp B&W printing)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
 
-      // Top navy accent strip
-      ctx.fillStyle = NAVY;
-      ctx.fillRect(0, 0, W, 8);
-
       if (isFirst) {
-        // Title block
-        ctx.fillStyle = NAVY;
-        ctx.font = `700 20px ${FONT_FAMILY}`;
-        ctx.fillText('RAPORT ZGŁOSZENIA PACJENTA', M, 44);
+        // Document title
+        ctx.fillStyle = BLACK;
+        ctx.font = `700 24px ${FONT_FAMILY}`;
+        ctx.fillText('RAPORT ZGŁOSZENIA PACJENTA', M, 54);
 
-        ctx.fillStyle = SOFT;
-        ctx.font = `400 11px ${FONT_FAMILY}`;
-        ctx.fillText('formularz anny:) — Portal zgłoszeń (wersja testowa — dane fikcyjne)', M, 62);
+        ctx.fillStyle = MUTED;
+        ctx.font = `400 13px ${FONT_FAMILY}`;
+        ctx.fillText('formularz anny:) — Portal zgłoszeń (dane testowe)', M, 75);
 
-        // Metadata box
-        const metaY = 74;
-        const metaH = 56;
-        ctx.fillStyle = '#f5f7fb';
-        ctx.fillRect(M, metaY, CONTENT_W, metaH);
-        ctx.strokeStyle = LINE;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(M, metaY, CONTENT_W, metaH);
+        // Clean horizontal rule under title
+        ctx.strokeStyle = RULE;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(M, 88);
+        ctx.lineTo(W - M, 88);
+        ctx.stroke();
 
-        const colMid = M + CONTENT_W * 0.44;
-        ctx.fillStyle = SOFT;
-        ctx.font = `600 10px ${FONT_FAMILY}`;
-        ctx.fillText('NUMER ZGŁOSZENIA', M + 12, metaY + 17);
-        ctx.fillText('DATA UTWORZENIA', M + 12, metaY + 41);
-        ctx.fillText('IDENTYFIKATOR PACJENTA (GUID)', colMid, metaY + 17);
-        ctx.fillText('STATUS', colMid, metaY + 41);
+        // Frameless, high-contrast metadata block (2 rows, zero overlap)
+        const row1Y = 110;
+        const row2Y = 134;
 
-        ctx.fillStyle = INK;
-        ctx.font = `700 11.5px ${FONT_FAMILY}`;
-        ctx.fillText(item.number || '—', M + 138, metaY + 17);
-        ctx.font = `400 11px ${FONT_FAMILY}`;
-        ctx.fillText(formatUtc(item.createdUtc), M + 138, metaY + 41);
-        ctx.fillText(item.patientId || '—', colMid + 180, metaY + 17);
-        ctx.font = `600 11px ${FONT_FAMILY}`;
-        ctx.fillText(item.status || 'Nowe', colMid + 180, metaY + 41);
+        ctx.fillStyle = BLACK;
+        ctx.font = `700 14px ${FONT_FAMILY}`;
+        const l1 = 'Nr zgłoszenia: ';
+        ctx.fillText(l1, M, row1Y);
+        const l1w = ctx.measureText(l1).width;
+        ctx.font = `400 14.5px ${FONT_FAMILY}`;
+        ctx.fillText(item.number || '—', M + l1w, row1Y);
 
-        y = metaY + metaH + 18;
+        const midX = M + 250;
+        ctx.font = `700 14px ${FONT_FAMILY}`;
+        const l2 = 'Data utworzenia: ';
+        ctx.fillText(l2, midX, row1Y);
+        const l2w = ctx.measureText(l2).width;
+        ctx.font = `400 14.5px ${FONT_FAMILY}`;
+        ctx.fillText(formatUtc(item.createdUtc), midX + l2w, row1Y);
+
+        const rightX = M + 565;
+        ctx.font = `700 14px ${FONT_FAMILY}`;
+        const l3 = 'Status: ';
+        ctx.fillText(l3, rightX, row1Y);
+        const l3w = ctx.measureText(l3).width;
+        ctx.font = `400 14.5px ${FONT_FAMILY}`;
+        ctx.fillText(item.status || 'Nowe', rightX + l3w, row1Y);
+
+        ctx.font = `700 14px ${FONT_FAMILY}`;
+        const l4 = 'Identyfikator pacjenta (GUID): ';
+        ctx.fillText(l4, M, row2Y);
+        const l4w = ctx.measureText(l4).width;
+        ctx.font = `400 14.5px ${FONT_FAMILY}`;
+        ctx.fillText(item.patientId || '—', M + l4w, row2Y);
+
+        // Subtle separator below metadata
+        ctx.strokeStyle = SUBRULE;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(M, 148);
+        ctx.lineTo(W - M, 148);
+        ctx.stroke();
+
+        y = 172;
       } else {
-        ctx.fillStyle = SOFT;
-        ctx.font = `600 10.5px ${FONT_FAMILY}`;
-        ctx.fillText(`RAPORT ZGŁOSZENIA ${item.number || ''} — kontynuacja`, M, 34);
-        ctx.fillStyle = SOFT;
-        ctx.font = `400 10px ${FONT_FAMILY}`;
+        ctx.fillStyle = BLACK;
+        ctx.font = `700 13px ${FONT_FAMILY}`;
+        ctx.fillText(`RAPORT ZGŁOSZENIA ${item.number || ''} — ciąg dalszy`, M, 40);
+        ctx.fillStyle = MUTED;
+        ctx.font = `400 12px ${FONT_FAMILY}`;
         const rightText = `GUID: ${item.patientId || '—'}`;
-        ctx.fillText(rightText, W - M - ctx.measureText(rightText).width, 34);
-        ctx.strokeStyle = LINE;
+        ctx.fillText(rightText, W - M - ctx.measureText(rightText).width, 40);
+
+        ctx.strokeStyle = RULE;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(M, 43);
-        ctx.lineTo(W - M, 43);
+        ctx.moveTo(M, 50);
+        ctx.lineTo(W - M, 50);
         ctx.stroke();
-        y = 58;
+        y = 74;
       }
 
       canvases.push(canvas);
@@ -399,24 +434,30 @@
     createPage(true);
 
     const sections = buildSections(item);
-    const LABEL_W = 215;
-    const VAL_W = CONTENT_W - LABEL_W - 22;
-    const LINE_H = 15.5;
+    const LABEL_W = 245;
+    const GAP_X = 16;
+    const VAL_W = CONTENT_W - LABEL_W - GAP_X;
+    const LINE_H = 21;
 
     for (const [heading, rows] of sections) {
       if (!rows.length) continue;
 
-      // Ensure section header + at least first row fit on current page
-      ensureSpace(58);
+      // Ensure section heading + at least first row stay together
+      ensureSpace(64);
 
-      // Section header bar
-      ctx.fillStyle = TINT;
-      ctx.fillRect(M, y, CONTENT_W, 24);
-      ctx.fillStyle = NAVY;
-      ctx.fillRect(M, y, 4, 24);
-      ctx.font = `700 12px ${FONT_FAMILY}`;
-      ctx.fillText(heading.toUpperCase(), M + 12, y + 16);
-      y += 28;
+      // Clean B&W section header: bold uppercase text + thin black underline (no box, no fill)
+      ctx.fillStyle = BLACK;
+      ctx.font = `700 15.5px ${FONT_FAMILY}`;
+      ctx.fillText(heading.toUpperCase(), M, y + 16);
+
+      ctx.strokeStyle = RULE;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(M, y + 23);
+      ctx.lineTo(W - M, y + 23);
+      ctx.stroke();
+
+      y += 32;
 
       for (let r = 0; r < rows.length; r++) {
         const [label, rawValue] = rows[r];
@@ -425,27 +466,22 @@
           : '—';
 
         if (!label) {
-          // Full-width wrapped text block (description, medications, consultation response)
-          ctx.font = `400 11px ${FONT_FAMILY}`;
-          const lines = wrapLines(ctx, valueText, CONTENT_W - 20);
+          // Full-width wrapped text (description, medications, consultation response) — no box/frame
+          ctx.font = `400 15px ${FONT_FAMILY}`;
+          const lines = wrapLines(ctx, valueText, CONTENT_W);
           let lineIdx = 0;
           while (lineIdx < lines.length) {
-            const availLines = Math.max(1, Math.floor((BOTTOM_LIMIT - y - 14) / LINE_H));
+            const availLines = Math.max(1, Math.floor((BOTTOM_LIMIT - y - 8) / LINE_H));
             const chunk = lines.slice(lineIdx, lineIdx + availLines);
-            const blockH = chunk.length * LINE_H + 12;
-            if (y + blockH > BOTTOM_LIMIT && lineIdx === 0 && lines.length <= 8) {
+            const blockH = chunk.length * LINE_H + 6;
+            if (y + blockH > BOTTOM_LIMIT && lineIdx === 0 && lines.length <= 6) {
               createPage(false);
               continue;
             }
-            ctx.fillStyle = '#fafbfd';
-            ctx.fillRect(M, y, CONTENT_W, blockH);
-            ctx.strokeStyle = '#e3e7ef';
-            ctx.lineWidth = 0.75;
-            ctx.strokeRect(M, y, CONTENT_W, blockH);
-            ctx.fillStyle = INK;
-            ctx.font = `400 11px ${FONT_FAMILY}`;
+            ctx.fillStyle = BLACK;
+            ctx.font = `400 15px ${FONT_FAMILY}`;
             for (let i = 0; i < chunk.length; i++) {
-              ctx.fillText(chunk[i], M + 10, y + 15 + i * LINE_H);
+              ctx.fillText(chunk[i], M, y + 16 + i * LINE_H);
             }
             y += blockH + 4;
             lineIdx += chunk.length;
@@ -454,69 +490,57 @@
             }
           }
         } else {
-          ctx.font = `400 11px ${FONT_FAMILY}`;
+          ctx.font = `400 15px ${FONT_FAMILY}`;
           const valLines = wrapLines(ctx, valueText, VAL_W);
-          ctx.font = `600 10.5px ${FONT_FAMILY}`;
-          const lblLines = wrapLines(ctx, label, LABEL_W - 14);
+          ctx.font = `700 14.5px ${FONT_FAMILY}`;
+          const lblLines = wrapLines(ctx, label + ':', LABEL_W - 6);
           const rowLines = Math.max(valLines.length, lblLines.length);
-          const rowH = rowLines * LINE_H + 8;
+          const rowH = rowLines * LINE_H + 5;
 
           ensureSpace(rowH);
 
-          if (r % 2 === 1) {
-            ctx.fillStyle = '#f7f9fc';
-            ctx.fillRect(M, y, CONTENT_W, rowH);
-          }
-
-          ctx.fillStyle = SOFT;
-          ctx.font = `600 10.5px ${FONT_FAMILY}`;
+          ctx.fillStyle = DARK;
+          ctx.font = `700 14.5px ${FONT_FAMILY}`;
           for (let i = 0; i < lblLines.length; i++) {
-            ctx.fillText(lblLines[i], M + 10, y + 14.5 + i * LINE_H);
+            ctx.fillText(lblLines[i], M, y + 16 + i * LINE_H);
           }
 
-          ctx.fillStyle = INK;
-          ctx.font = `400 11px ${FONT_FAMILY}`;
+          ctx.fillStyle = BLACK;
+          ctx.font = `400 15px ${FONT_FAMILY}`;
           for (let i = 0; i < valLines.length; i++) {
-            ctx.fillText(valLines[i], M + LABEL_W + 10, y + 14.5 + i * LINE_H);
+            ctx.fillText(valLines[i], M + LABEL_W + GAP_X, y + 16 + i * LINE_H);
           }
-
-          ctx.strokeStyle = '#e7ebf2';
-          ctx.lineWidth = 0.75;
-          ctx.beginPath();
-          ctx.moveTo(M, y + rowH);
-          ctx.lineTo(W - M, y + rowH);
-          ctx.stroke();
 
           y += rowH;
         }
       }
 
-      y += 10;
+      y += 14;
     }
 
-    // Minimalist medical-documentation signature & stamp area directly below the end of text
-    const SIG_H = 112;
+    // Minimalist medical-documentation signature & stamp area directly below end of text
+    const SIG_H = 124;
     if (y + SIG_H + 14 > BOTTOM_LIMIT) {
       createPage(false);
     }
     const sigY = y + 14;
-    const lineY = sigY + 72;
+    const lineY = sigY + 76;
 
     // Left: Place & Date dotted line
     const leftX1 = M;
-    const leftW = 215;
+    const leftW = 225;
     const leftX2 = leftX1 + leftW;
 
-    ctx.strokeStyle = '#666666';
-    ctx.lineWidth = 0.9;
-    ctx.setLineDash([1.5, 2.5]);
+    ctx.strokeStyle = BLACK;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
     ctx.beginPath();
     ctx.moveTo(leftX1, lineY);
     ctx.lineTo(leftX2, lineY);
     ctx.stroke();
 
-    // Right: Doctor stamp & signature dotted line (ample blank space above for physical stamp)
-    const rightW = 290;
+    // Right: Doctor stamp & signature dotted line
+    const rightW = 310;
     const rightX2 = W - M;
     const rightX1 = rightX2 - rightW;
 
@@ -526,14 +550,14 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Small centered captions underneath each line (standard medical documentation style)
-    ctx.fillStyle = '#555555';
-    ctx.font = `400 9px ${FONT_FAMILY}`;
+    // Crisp captions underneath each line
+    ctx.fillStyle = DARK;
+    ctx.font = `400 12px ${FONT_FAMILY}`;
     const leftCaption = 'miejscowość, data';
-    ctx.fillText(leftCaption, leftX1 + (leftW - ctx.measureText(leftCaption).width) / 2, lineY + 14);
+    ctx.fillText(leftCaption, leftX1 + (leftW - ctx.measureText(leftCaption).width) / 2, lineY + 17);
 
     const rightCaption = 'pieczątka i podpis lekarza';
-    ctx.fillText(rightCaption, rightX1 + (rightW - ctx.measureText(rightCaption).width) / 2, lineY + 14);
+    ctx.fillText(rightCaption, rightX1 + (rightW - ctx.measureText(rightCaption).width) / 2, lineY + 17);
 
     const doctorParts = [
       [item.senderFirst, item.senderLast].filter(Boolean).join(' '),
@@ -541,24 +565,24 @@
     ].filter(Boolean);
     if (doctorParts.length) {
       const docLine = doctorParts.join(', ');
-      ctx.fillStyle = '#777777';
-      ctx.font = `400 8.5px ${FONT_FAMILY}`;
-      ctx.fillText(docLine, rightX1 + (rightW - ctx.measureText(docLine).width) / 2, lineY + 27);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 11.5px ${FONT_FAMILY}`;
+      ctx.fillText(docLine, rightX1 + (rightW - ctx.measureText(docLine).width) / 2, lineY + 34);
     }
 
-    // Add consistent page footer with page numbers to every page
+    // Consistent black-and-white page footer on every page
     const totalPages = canvases.length;
     for (let i = 0; i < totalPages; i++) {
       const pCtx = canvases[i].getContext('2d');
-      pCtx.strokeStyle = LINE;
+      pCtx.strokeStyle = SUBRULE;
       pCtx.lineWidth = 0.75;
       pCtx.beginPath();
-      pCtx.moveTo(M, FOOTER_Y - 12);
-      pCtx.lineTo(W - M, FOOTER_Y - 12);
+      pCtx.moveTo(M, FOOTER_Y - 14);
+      pCtx.lineTo(W - M, FOOTER_Y - 14);
       pCtx.stroke();
 
-      pCtx.fillStyle = SOFT;
-      pCtx.font = `400 9.5px ${FONT_FAMILY}`;
+      pCtx.fillStyle = MUTED;
+      pCtx.font = `400 11.5px ${FONT_FAMILY}`;
       pCtx.fillText('Wygenerowano z portalu formularz anny:) • Dane testowe', M, FOOTER_Y + 2);
       const pageLabel = `Strona ${i + 1} z ${totalPages}`;
       pCtx.fillText(pageLabel, W - M - pCtx.measureText(pageLabel).width, FOOTER_Y + 2);
@@ -570,7 +594,7 @@
   function generatePdfBlob(item) {
     const canvases = renderReportCanvases(item);
     const jpegPages = canvases.map(c => {
-      const dataUrl = c.toDataURL('image/jpeg', 0.92);
+      const dataUrl = c.toDataURL('image/jpeg', 0.95);
       const b64 = dataUrl.split(',')[1];
       return {
         bytes: base64ToUint8Array(b64),

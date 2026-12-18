@@ -1,16 +1,17 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let records = [];
-const statuses = ['Nowe','W trakcie','Obsłużone'];
+const statuses = ['Nowe','W trakcie','Obsłużone','Archiwalne'];
 async function request(path, method, data) {
   const r = await fetch('/api/csrf', {cache:'no-store'}); if (!r.ok) throw new Error('Nie można połączyć się z serwerem.'); const {token} = await r.json();
   return fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:data===undefined?undefined:JSON.stringify(data)});
 }
-function showLogin(){records=[];$('rows').replaceChildren();$('login-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
+function showLogin(){records=[];openCases.clear();editingCases.clear();$('rows').replaceChildren();$('login-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
 function showDashboard(){$('login-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;}
 function report(message){$('staff-message').textContent=message;}
 // Pełne dane zgłoszenia. Każda sekcja to lista [etykieta, wartość]; null pomija pole, brak wartości daje „—”.
 const openCases=new Set();
+const editingCases=new Set();
 const names={
   'nowotwór':'Nowotwór złośliwy','serce':'Przewlekła choroba serca','płuca':'Przewlekła choroba płuc','tętno':'Tętno ≥110/min','SBP':'SBP <100 mmHg','SpO2':'SpO2 <90%'
 };
@@ -22,6 +23,37 @@ const unit=(value,text)=>value?value+' '+text:'';
 const listed=(values,map={})=>(values||[]).map(x=>map[x]||x).join(', ')||'nie zaznaczono';
 const ifFilled=value=>value||null;
 function clinicalOf(item){try{return JSON.parse(item.clinicalData)||null;}catch{return null;}}
+function attachmentsOf(item){const c=clinicalOf(item);return Array.isArray(c&&c.attachments)?c.attachments:[];}
+function formatBytes(b){
+  if(!b&&b!==0)return '';
+  if(b<1024)return b+' B';
+  if(b<1024*1024)return (b/1024).toFixed(1).replace('.',',')+' KB';
+  return (b/(1024*1024)).toFixed(2).replace('.',',')+' MB';
+}
+function attachmentsBox(item){
+  const atts=attachmentsOf(item);
+  if(!atts.length)return null;
+  const sec=document.createElement('section');
+  sec.className='attachments-box';
+  const h=document.createElement('h2');
+  h.textContent=`Załączniki (${atts.length})`;
+  const ul=document.createElement('ul');
+  ul.className='attachment-download-list';
+  for(const a of atts){
+    const li=document.createElement('li');
+    const name=document.createElement('span');
+    name.textContent=a.sizeBytes?`${a.fileName} (${formatBytes(a.sizeBytes)})`:a.fileName;
+    const dl=document.createElement('a');
+    dl.className='link intranet-link att-dl-link';
+    dl.href=`/api/submissions/${encodeURIComponent(item.patientId)}/attachments/${encodeURIComponent(a.id)}`;
+    dl.setAttribute('download',a.fileName||'zalacznik');
+    dl.textContent='Pobierz';
+    li.append(name,dl);
+    ul.append(li);
+  }
+  sec.append(h,ul);
+  return sec;
+}
 function caseSections(item){
   const saved=clinicalOf(item),c=saved||{},has=(list,x)=>(c[list]||[]).includes(x);
   const sender=['Zgłoszenie',[
@@ -68,6 +100,29 @@ function caseSections(item){
       ...(has('treatment','tromboliza')?[['Tromboliza: dawka',c.thrombolysisDose],['Tromboliza: czas podaży',c.thrombolysisTime],['Tromboliza: data ostatniej dawki',showDate(c.thrombolysisLastDose)]]:[])]],
     description,sender];
 }
+async function updateItemStatus(item,newStatus,onError){
+  report('');
+  try{
+    const result=await request('/api/staff/submissions/'+encodeURIComponent(item.id),'PATCH',{status:newStatus});
+    if(result.status===401||result.status===403){showLogin();return false;}
+    const body=await result.json().catch(()=>({}));
+    if(!result.ok)throw new Error((result.status===409&&body.message)||body.message||'Nie udało się zmienić statusu.');
+    item.status=body.status||newStatus;
+    if(item.status==='Archiwalne'){
+      openCases.delete(item.id);
+      editingCases.delete(item.id);
+      report('Zgłoszenie '+item.number+' przeniesiono do archiwum.');
+    }else{
+      report('Status zgłoszenia '+item.number+' zmieniono na: '+item.status+'.');
+    }
+    render();
+    return true;
+  }catch(err){
+    if(onError)onError(err.message);
+    else report(err.message);
+    return false;
+  }
+}
 function consultationBox(item){
   const wrap=document.createElement('section');
   wrap.className='admin-reply-section';
@@ -79,19 +134,83 @@ function consultationBox(item){
     const iso=item.consultationUpdatedUtc.endsWith('Z')?item.consultationUpdatedUtc:item.consultationUpdatedUtc+'Z';
     meta.textContent='Ostatnia odpowiedź: '+new Date(iso).toLocaleString('en-GB')+' • GUID pacjenta: '+item.patientId;
   }else{
-    meta.textContent='Brak odpowiedzi. Po zapisaniu zgłaszający zobaczy ją w Intranecie po zalogowaniu swoim GUID ('+item.patientId+') i hasłem.';
+    meta.textContent='Brak odpowiedzi. Po zapisaniu zgłaszający zobaczy ją po zalogowaniu swoim GUID ('+item.patientId+') i hasłem.';
   }
+
+  const actions=document.createElement('div');
+  actions.className='reply-actions';
+
+  const pdfBtn=document.createElement('button');
+  pdfBtn.type='button';
+  pdfBtn.className='secondary';
+  pdfBtn.textContent='Pobierz raport PDF';
+  pdfBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.download(item);
+
+  const printBtn=document.createElement('button');
+  printBtn.type='button';
+  printBtn.className='secondary';
+  printBtn.textContent='Drukuj raport';
+  printBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.print(item);
+
+  const isArchived=item.status==='Archiwalne';
+  const archiveBtn=document.createElement('button');
+  archiveBtn.type='button';
+  archiveBtn.className='secondary';
+  archiveBtn.textContent=isArchived?'Przywróć z archiwum':'Archiwizuj zgłoszenie';
+
+  const statusMsg=document.createElement('p');
+  statusMsg.className='message';
+  statusMsg.setAttribute('role','status');
+
+  archiveBtn.onclick=async()=>{
+    archiveBtn.disabled=true;
+    statusMsg.textContent='';
+    statusMsg.classList.remove('error');
+    const ok=await updateItemStatus(item,isArchived?'Obsłużone':'Archiwalne',msg=>{
+      statusMsg.textContent=msg;
+      statusMsg.classList.add('error');
+    });
+    if(!ok)archiveBtn.disabled=false;
+  };
+
+  const isEditing=editingCases.has(item.id);
+  const hasReply=!!item.consultationResponse;
+
+  if(!isEditing){
+    wrap.append(h,meta);
+    if(hasReply){
+      const preview=document.createElement('div');
+      preview.className='saved-reply-preview';
+      preview.textContent=item.consultationResponse;
+      wrap.append(preview);
+    }
+    const editBtn=document.createElement('button');
+    editBtn.type='button';
+    editBtn.textContent=hasReply?'Edytuj odpowiedź':'Dodaj odpowiedź';
+    editBtn.onclick=()=>{
+      editingCases.add(item.id);
+      render();
+      const target=document.querySelector(`textarea[data-reply-for="${item.id}"]`);
+      if(target){
+        target.scrollIntoView({behavior:'smooth',block:'center'});
+        target.focus();
+      }
+    };
+    actions.append(editBtn,pdfBtn,printBtn,archiveBtn);
+    wrap.append(actions,statusMsg);
+    return {wrap};
+  }
+
   const label=document.createElement('label');
   label.textContent='Treść konsultacji / odpowiedzi';
   const area=document.createElement('textarea');
   area.rows=5;
   area.maxLength=8000;
+  area.dataset.replyFor=item.id;
   area.placeholder='Wpisz zalecenia lub odpowiedź konsultacyjną dla osoby zgłaszającej…';
   area.value=item.consultationResponse||'';
   label.append(area);
 
-  const actions=document.createElement('div');
-  actions.className='reply-actions';
   const btn=document.createElement('button');
   btn.type='button';
   btn.textContent='Zapisz odpowiedź';
@@ -99,25 +218,21 @@ function consultationBox(item){
   btnDone.type='button';
   btnDone.className='secondary';
   btnDone.textContent='Zapisz i oznacz jako Obsłużone';
-  const pdfBtn=document.createElement('button');
-  pdfBtn.type='button';
-  pdfBtn.className='secondary';
-  pdfBtn.textContent='Pobierz raport PDF';
-  pdfBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.download(item);
-  const printBtn=document.createElement('button');
-  printBtn.type='button';
-  printBtn.className='secondary';
-  printBtn.textContent='Drukuj raport';
-  printBtn.onclick=()=>window.ReportPdf&&window.ReportPdf.print(item);
-  actions.append(btn,btnDone,pdfBtn,printBtn);
-
-  const statusMsg=document.createElement('p');
-  statusMsg.className='message';
-  statusMsg.setAttribute('role','status');
+  const cancelBtn=document.createElement('button');
+  cancelBtn.type='button';
+  cancelBtn.className='secondary';
+  cancelBtn.textContent='Anuluj';
+  cancelBtn.onclick=()=>{
+    editingCases.delete(item.id);
+    render();
+  };
+  actions.append(btn,btnDone,cancelBtn,pdfBtn,printBtn,archiveBtn);
 
   async function saveReply(newStatus){
     btn.disabled=true;
     btnDone.disabled=true;
+    cancelBtn.disabled=true;
+    archiveBtn.disabled=true;
     statusMsg.textContent='';
     statusMsg.classList.remove('error');
     try{
@@ -128,7 +243,8 @@ function consultationBox(item){
       item.consultationResponse=body.consultationResponse;
       item.consultationUpdatedUtc=body.consultationUpdatedUtc;
       if(body.status)item.status=body.status;
-      report('Odpowiedź dla '+item.number+' została zapisana i jest widoczna w Intranecie.');
+      editingCases.delete(item.id);
+      report('Odpowiedź dla '+item.number+' została zapisana i zamknięta do podglądu.');
       render();
     }catch(err){
       statusMsg.textContent=err.message;
@@ -136,6 +252,8 @@ function consultationBox(item){
     }finally{
       btn.disabled=false;
       btnDone.disabled=false;
+      cancelBtn.disabled=false;
+      archiveBtn.disabled=false;
     }
   }
 
@@ -143,7 +261,7 @@ function consultationBox(item){
   btnDone.onclick=()=>saveReply('Obsłużone');
 
   wrap.append(h,meta,label,actions,statusMsg);
-  return {wrap,area};
+  return {wrap};
 }
 function caseRow(item){
   const tr=document.createElement('tr'),td=document.createElement('td'),grid=document.createElement('div');
@@ -161,34 +279,98 @@ function caseRow(item){
     }
     section.append(h,dl);grid.append(section);
   }
-  td.append(reply.wrap,grid);tr.append(td);
-  return {tr,replyArea:reply.area};
+  const attBox=attachmentsBox(item);if(attBox)td.append(reply.wrap,attBox,grid);else td.append(reply.wrap,grid);tr.append(td);
+  return {tr};
+}
+function localIsoDate(utcStr){
+  if(!utcStr)return '';
+  const norm=utcStr.endsWith('Z')?utcStr:utcStr+'Z';
+  const d=new Date(norm);
+  if(Number.isNaN(d.getTime()))return '';
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 }
 function render(){
-  $('new').textContent=records.filter(r=>r.status==='Nowe').length; $('progress').textContent=records.filter(r=>r.status==='W trakcie').length; $('done').textContent=records.filter(r=>r.status==='Obsłużone').length;
-  const q=$('search').value.trim().toLocaleLowerCase('pl'); const filter=$('filter').value;
-  const rows=records.filter(r=>(filter==='Wszystkie'||r.status===filter)&&[r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,r.senderPwz,r.patientId,r.number,r.recipient].join(' ').toLocaleLowerCase('pl').includes(q));
+  $('new').textContent=records.filter(r=>r.status==='Nowe').length;
+  $('progress').textContent=records.filter(r=>r.status==='W trakcie').length;
+  $('done').textContent=records.filter(r=>r.status==='Obsłużone').length;
+  $('archived').textContent=records.filter(r=>r.status==='Archiwalne').length;
+  const q=$('search').value.trim().toLocaleLowerCase('pl');
+  const filter=$('filter').value;
+  const dateFrom=$('date-from').value;
+  const dateTo=$('date-to').value;
+  $('date-to').min=dateFrom||'';
+  $('date-from').max=dateTo||'';
+  $('clear-filters').hidden=!(q||dateFrom||dateTo||filter!=='Aktywne');
+  const rows=records.filter(r=>{
+    const matchesStatus=filter==='Wszystkie'?true:(filter==='Aktywne'?r.status!=='Archiwalne':r.status===filter);
+    if(!matchesStatus)return false;
+    if(dateFrom||dateTo){
+      const day=localIsoDate(r.createdUtc);
+      if(!day)return false;
+      if(dateFrom&&day<dateFrom)return false;
+      if(dateTo&&day>dateTo)return false;
+    }
+    return [r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,r.senderPwz,r.patientId,r.number,r.recipient].join(' ').toLocaleLowerCase('pl').includes(q);
+  });
   $('rows').replaceChildren();
-  if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.className='empty';td.textContent='Brak zgłoszeń.';tr.append(td);$('rows').append(tr);return;}
+  if(!rows.length){
+    const tr=document.createElement('tr');const td=document.createElement('td');
+    td.colSpan=7;td.className='empty';
+    td.textContent=(dateFrom&&dateTo&&dateFrom>dateTo)
+      ?'Data „od” nie może być późniejsza niż data „do”.'
+      :(filter==='Archiwalne'&&!dateFrom&&!dateTo&&!q?'Brak zarchiwizowanych zgłoszeń.':'Brak zgłoszeń dla wybranego filtra.');
+    tr.append(td);$('rows').append(tr);return;
+  }
   for(const item of rows){
     const tr=document.createElement('tr');
+    const isArchived=item.status==='Archiwalne';
+    if(isArchived)tr.className='archived-row';
     const utc=item.createdUtc.endsWith('Z')?item.createdUtc:item.createdUtc+'Z';
     const vals=[`${item.firstName} ${item.lastName}`,item.phone||'',item.email||'',item.reason||'',new Date(utc).toLocaleString('en-GB')];
     for(const val of vals){const td=document.createElement('td');td.textContent=val;tr.append(td);}
     const details=document.createElement('details');
     const head=document.createElement('summary');head.textContent='Szczegóły';details.append(head);
-    const {tr:full,replyArea}=caseRow(item);
+    const {tr:full}=caseRow(item);
     details.open=openCases.has(item.id);full.hidden=!details.open;
-    details.addEventListener('toggle',()=>{full.hidden=!details.open;if(details.open)openCases.add(item.id);else openCases.delete(item.id);});
-    const number=document.createElement('small');number.textContent=item.number;tr.cells[0].prepend(number);tr.cells[0].append(details);
+    details.addEventListener('toggle',()=>{
+      full.hidden=!details.open;
+      if(details.open){
+        openCases.add(item.id);
+      }else{
+        openCases.delete(item.id);
+        if(editingCases.delete(item.id))render();
+      }
+    });
+    const number=document.createElement('small');number.textContent=item.number;tr.cells[0].prepend(number);
+    const attCount=attachmentsOf(item).length;
+    if(attCount){const pill=document.createElement('span');pill.className='att-pill';pill.textContent=`Załączniki: ${attCount}`;tr.cells[0].append(pill);}
+    tr.cells[0].append(details);
 
     const td=document.createElement('td');
+    td.className='status-cell';
     const sel=document.createElement('select');
     sel.setAttribute('aria-label','Status '+item.firstName+' '+item.lastName);
     for(const status of statuses){const opt=document.createElement('option');opt.value=status;opt.textContent=status;opt.selected=status===item.status;sel.append(opt);}
-    sel.addEventListener('change',async()=>{sel.disabled=true;note.textContent='';report('');const old=item.status;try{const result=await request('/api/staff/submissions/'+encodeURIComponent(item.id),'PATCH',{status:sel.value});if(result.status===401||result.status===403){showLogin();return;}if(!result.ok)throw new Error((result.status===409&&(await result.json()).message)||'Nie udało się zmienić statusu.');item.status=(await result.json()).status;report('Status zapisany.');render();}catch(err){sel.value=old;note.textContent=err.message;}finally{sel.disabled=false;}});
     const note=document.createElement('p');note.className='message';note.setAttribute('role','alert');
-    td.append(sel,note);
+    const quickArchive=document.createElement('button');
+    quickArchive.type='button';
+    quickArchive.className='secondary archive-btn';
+    quickArchive.textContent=isArchived?'Przywróć':'Archiwizuj';
+
+    sel.addEventListener('change',async()=>{
+      sel.disabled=true;quickArchive.disabled=true;note.textContent='';
+      const old=item.status;
+      const ok=await updateItemStatus(item,sel.value,msg=>{sel.value=old;note.textContent=msg;});
+      if(!ok){sel.disabled=false;quickArchive.disabled=false;}
+    });
+    quickArchive.addEventListener('click',async()=>{
+      sel.disabled=true;quickArchive.disabled=true;note.textContent='';
+      const target=isArchived?'Obsłużone':'Archiwalne';
+      const ok=await updateItemStatus(item,target,msg=>{note.textContent=msg;});
+      if(!ok){sel.disabled=false;quickArchive.disabled=false;}
+    });
+
+    td.append(sel,quickArchive,note);
     tr.append(td);
 
     const replyTd=document.createElement('td');
@@ -202,11 +384,14 @@ function render(){
     replyBtn.className=hasReply?'secondary':'reply-cta';
     replyBtn.textContent=hasReply?'Edytuj odpowiedź':'Odpowiedz';
     replyBtn.onclick=()=>{
-      details.open=true;
-      full.hidden=false;
       openCases.add(item.id);
-      replyArea.scrollIntoView({behavior:'smooth',block:'center'});
-      replyArea.focus();
+      editingCases.add(item.id);
+      render();
+      const target=document.querySelector(`textarea[data-reply-for="${item.id}"]`);
+      if(target){
+        target.scrollIntoView({behavior:'smooth',block:'center'});
+        target.focus();
+      }
     };
     replyTd.append(badge,replyBtn);
     tr.append(replyTd);
@@ -217,4 +402,4 @@ function render(){
 async function load(){try{const r=await fetch('/api/staff/submissions',{cache:'no-store'});if(r.status===401||r.status===403){showLogin();return;}if(!r.ok)throw new Error('Nie udało się pobrać zgłoszeń.');records=await r.json();showDashboard();render();}catch(err){if($('dashboard').hidden){showLogin();$('login-message').textContent=err.message;}else report(err.message);}}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-message').textContent='';const submit=e.currentTarget.querySelector('button');submit.disabled=true;try{const r=await request('/api/login','POST',{password:$('login-form').elements.password.value});if(!r.ok)throw new Error(r.status===429?'Limit prób. Poczekaj kilka minut.':'Logowanie nie powiodło się.');$('login-form').reset();await load();}catch(err){$('login-message').textContent=err.message;}finally{submit.disabled=false;}});
 $('logout').addEventListener('click',async()=>{try{const r=await request('/api/logout','POST');if(!r.ok&&r.status!==401)throw new Error('Wylogowanie nie powiodło się.');showLogin();}catch(err){report(err.message);}});
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);load();
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('date-from').addEventListener('change',render);$('date-to').addEventListener('change',render);$('clear-filters').addEventListener('click',()=>{$('search').value='';$('filter').value='Aktywne';$('date-from').value='';$('date-to').value='';render();});load();

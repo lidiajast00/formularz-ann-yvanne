@@ -196,21 +196,72 @@ td .message{margin:8px 0 0;font-size:13px;white-space:normal;max-width:260px}
   @page{size:A4;margin:14mm}
   body{background:#fff!important;color:#000!important;display:block!important}
   body>*:not(#print-sheet){display:none!important}
-  #print-sheet{display:block!important;font:10.5pt/1.42 "Segoe UI",Arial,sans-serif;color:#111}
-  .ps-header{border-bottom:2px solid #1b2f5b;padding-bottom:10px;margin-bottom:14px}
-  .ps-header h1{font-size:17pt;margin:0;color:#1b2f5b;letter-spacing:0}
-  .ps-sub{margin:3px 0 10px;font-size:9.5pt;color:#555}
-  .ps-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:9.5pt;background:#f5f7fb;border:1px solid #cfd6e2;padding:8px 10px}
-  .ps-section{margin-bottom:12px;break-inside:avoid}
-  .ps-section h2{font-size:10.5pt;text-transform:uppercase;color:#1b2f5b;background:#e8edf7;border-left:3px solid #1b2f5b;padding:4px 8px;margin:0 0 6px}
-  .ps-section dl{display:grid;grid-template-columns:34% 66%;margin:0}
-  .ps-section dt,.ps-section dd{padding:3px 6px;margin:0;border-bottom:1px solid #e6eaf2;overflow-wrap:anywhere;white-space:pre-wrap}
-  .ps-section dt{font-weight:600;color:#444}
-  .ps-section dd.ps-full{grid-column:1/-1;background:#fafbfd;border:1px solid #e3e7ef;padding:6px 8px}
-  .ps-signature{margin-top:6mm;display:flex;justify-content:space-between;align-items:flex-start;gap:20mm;break-inside:avoid;page-break-inside:avoid}
-  .ps-sig-left{width:54mm;text-align:center}
-  .ps-sig-right{width:76mm;text-align:center}
-  .ps-sig-line{border-bottom:1px dotted #555;height:18mm;margin-bottom:4px}
-  .ps-sig-caption{font-size:8.5pt;color:#555}
-  .ps-sig-sub{font-size:8pt;color:#777;margin-top:2px}
+  #print-sheet{display:block!important;font:11.5pt/1.45 Arial,"Segoe UI",sans-serif;color:#000}
+  .ps-header{border-bottom:1.5pt solid #000;padding-bottom:8px;margin-bottom:14px}
+  .ps-header h1{font-size:18pt;margin:0;color:#000;letter-spacing:0}
+  .ps-sub{margin:3px 0 10px;font-size:10pt;color:#222}
+  .ps-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:10.5pt;padding:6px 0 2px;border-top:0.75pt solid #555}
+  .ps-section{margin-bottom:14px;break-inside:avoid}
+  .ps-section h2{font-size:12pt;text-transform:uppercase;color:#000;background:none;border:0;border-bottom:1pt solid #000;padding:0 0 3px;margin:0 0 7px}
+  .ps-section dl{display:grid;grid-template-columns:34% 66%;margin:0;row-gap:3px}
+  .ps-section dt,.ps-section dd{padding:2px 6px 2px 0;margin:0;border:0;overflow-wrap:anywhere;white-space:pre-wrap;color:#000}
+  .ps-section dt{font-weight:700;color:#111}
+  .ps-section dd.ps-full{grid-column:1/-1;background:none;border:0;padding:2px 0}
+  .ps-signature{margin-top:8mm;display:flex;justify-content:space-between;align-items:flex-start;gap:20mm;break-inside:avoid;page-break-inside:avoid}
+  .ps-sig-left{width:56mm;text-align:center}
+  .ps-sig-right{width:78mm;text-align:center}
+  .ps-sig-line{border-bottom:1pt dotted #000;height:18mm;margin-bottom:4px}
+  .ps-sig-caption{font-size:9.5pt;color:#000}
+  .ps-sig-sub{font-size:9pt;color:#222;margin-top:2px}
 }
+
+/* Poprawka responsywnego nagłówka (telefon/tablet) i podglądu zapisanej odpowiedzi */
+.top{flex-wrap:wrap;row-gap:10px}
+.brand{white-space:nowrap;flex-shrink:0}
+.top .nav{flex-wrap:wrap;justify-content:flex-end;gap:10px 12px;max-width:100%}
+.intranet-link,.panel-link{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.saved-reply-preview{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:6px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;color:var(--ink)}
+@media(max-width:760px){
+  .top{padding:12px 16px;gap:10px 12px}
+  .top .nav{width:100%;justify-content:flex-start;gap:8px}
+  .top .intranet-link,.top .panel-link{flex:1 1 auto;padding:9px 12px;font-size:13.5px;white-space:normal}
+}
+
+/* Archiwizacja zgłoszeń w panelu PERT UCK */
+.stats{grid-template-columns:repeat(4,1fr)}
+.status-cell{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.archive-btn{min-height:32px;padding:5px 11px;font-size:13px}
+tr.archived-row{background:#f3f4f7;color:var(--soft)}
+tr.archived-row:hover{background:#e9ecf2}
+@media(max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr);gap:14px 0}
+  .stats>div:nth-child(odd){padding-left:0;border-left:0}
+  .status-cell{display:block}
+  .archive-btn{margin-top:8px}
+}
+
+/* Filtrowanie po dacie zgłoszenia w panelu PERT UCK */
+.filters{grid-template-columns:minmax(220px,1.7fr) minmax(180px,1.1fr) minmax(155px,1fr) minmax(155px,1fr) auto;max-width:none;align-items:end}
+.filter-clear{min-height:46px;white-space:nowrap}
+@media(max-width:1020px){
+  .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filter-clear{justify-self:start}
+}
+@media(max-width:540px){
+  .filters{grid-template-columns:1fr}
+  .filter-clear{width:100%}
+}
+
+/* Załączniki plików w formularzu, panelu PERT UCK i Intranecie */
+.attachment-picker{display:grid;gap:10px}
+input[type=file]{display:block;width:100%;padding:12px;background:#fff;border:1px dashed var(--navy);border-radius:6px;font-size:14px;cursor:pointer}
+input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:1px solid var(--navy);border-radius:5px;background:var(--tint);color:var(--navy);font-weight:600;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:var(--navy);color:#fff}
+.attachment-list,.attachment-download-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.attachment-list li,.attachment-download-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.att-name,.attachment-download-list li span{overflow-wrap:anywhere}
+.att-remove{min-height:32px;padding:5px 11px;font-size:13px;flex-shrink:0}
+.attachments-box{margin-bottom:20px;padding:14px 16px;background:#f7f9fc;border:1px solid var(--line);border-radius:8px;display:grid;gap:10px}
+.attachments-box h2,.attachments-box h3{margin:0;font-size:15px;color:var(--navy)}
+.att-dl-link{padding:6px 12px;font-size:13px;flex-shrink:0}
+.att-pill{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--navy);font-size:12px;font-weight:600}

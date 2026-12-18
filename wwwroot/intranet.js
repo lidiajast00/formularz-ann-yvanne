@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 let currentRole = null;
 let currentCases = [];
+  editingCases.clear();
+const editingCases = new Set();
 
 async function apiRequest(path, method, data) {
   const r = await fetch('/api/csrf', { cache: 'no-store' });
@@ -102,55 +104,84 @@ function renderCases() {
     if (currentRole === 'Admin' && c.id) {
       const editor = document.createElement('div');
       editor.className = 'admin-inline-reply';
-      const area = document.createElement('textarea');
-      area.rows = 4;
-      area.maxLength = 8000;
-      area.placeholder = 'Wpisz odpowiedź dla osoby zgłaszającej…';
-      area.value = c.consultationResponse || '';
-      const actions = document.createElement('div');
-      actions.className = 'reply-actions';
-      const saveBtn = document.createElement('button');
-      saveBtn.type = 'button';
-      saveBtn.textContent = 'Zapisz odpowiedź';
-      const saveDoneBtn = document.createElement('button');
-      saveDoneBtn.type = 'button';
-      saveDoneBtn.className = 'secondary';
-      saveDoneBtn.textContent = 'Zapisz i oznacz jako Obsłużone';
-      const msg = document.createElement('p');
-      msg.className = 'message';
-      msg.setAttribute('role', 'status');
-
-      async function saveReply(newStatus) {
-        saveBtn.disabled = true;
-        saveDoneBtn.disabled = true;
-        msg.textContent = '';
-        msg.classList.remove('error');
-        try {
-          const res = await apiRequest(
-            '/api/staff/submissions/' + encodeURIComponent(c.id) + '/consultation',
-            'PUT',
-            { consultationResponse: area.value, status: newStatus }
-          );
-          if (res.status === 401 || res.status === 403) { showLogin(); return; }
-          const body = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(body.message || 'Nie udało się zapisać odpowiedzi.');
-          c.consultationResponse = body.consultationResponse;
-          c.consultationUpdatedUtc = body.consultationUpdatedUtc;
-          c.status = body.status || c.status;
+      if (!editingCases.has(c.id)) {
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = c.consultationResponse ? 'secondary' : '';
+        editBtn.textContent = c.consultationResponse ? 'Edytuj odpowiedź' : 'Dodaj odpowiedź';
+        editBtn.onclick = () => {
+          editingCases.add(c.id);
           renderCases();
-        } catch (err) {
-          msg.textContent = err.message;
-          msg.classList.add('error');
-        } finally {
-          saveBtn.disabled = false;
-          saveDoneBtn.disabled = false;
-        }
-      }
+          const target = document.querySelector(`textarea[data-intranet-reply="${c.id}"]`);
+          if (target) target.focus();
+        };
+        const actions = document.createElement('div');
+        actions.className = 'reply-actions';
+        actions.append(editBtn);
+        editor.append(actions);
+      } else {
+        const area = document.createElement('textarea');
+        area.rows = 4;
+        area.maxLength = 8000;
+        area.dataset.intranetReply = c.id;
+        area.placeholder = 'Wpisz odpowiedź dla osoby zgłaszającej…';
+        area.value = c.consultationResponse || '';
+        const actions = document.createElement('div');
+        actions.className = 'reply-actions';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = 'Zapisz odpowiedź';
+        const saveDoneBtn = document.createElement('button');
+        saveDoneBtn.type = 'button';
+        saveDoneBtn.className = 'secondary';
+        saveDoneBtn.textContent = 'Zapisz i oznacz jako Obsłużone';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'secondary';
+        cancelBtn.textContent = 'Anuluj';
+        cancelBtn.onclick = () => {
+          editingCases.delete(c.id);
+          renderCases();
+        };
+        const msg = document.createElement('p');
+        msg.className = 'message';
+        msg.setAttribute('role', 'status');
 
-      saveBtn.onclick = () => saveReply(null);
-      saveDoneBtn.onclick = () => saveReply('Obsłużone');
-      actions.append(saveBtn, saveDoneBtn);
-      editor.append(area, actions, msg);
+        async function saveReply(newStatus) {
+          saveBtn.disabled = true;
+          saveDoneBtn.disabled = true;
+          cancelBtn.disabled = true;
+          msg.textContent = '';
+          msg.classList.remove('error');
+          try {
+            const res = await apiRequest(
+              '/api/staff/submissions/' + encodeURIComponent(c.id) + '/consultation',
+              'PUT',
+              { consultationResponse: area.value, status: newStatus }
+            );
+            if (res.status === 401 || res.status === 403) { showLogin(); return; }
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(body.message || 'Nie udało się zapisać odpowiedzi.');
+            c.consultationResponse = body.consultationResponse;
+            c.consultationUpdatedUtc = body.consultationUpdatedUtc;
+            c.status = body.status || c.status;
+            editingCases.delete(c.id);
+            renderCases();
+          } catch (err) {
+            msg.textContent = err.message;
+            msg.classList.add('error');
+          } finally {
+            saveBtn.disabled = false;
+            saveDoneBtn.disabled = false;
+            cancelBtn.disabled = false;
+          }
+        }
+
+        saveBtn.onclick = () => saveReply(null);
+        saveDoneBtn.onclick = () => saveReply('Obsłużone');
+        actions.append(saveBtn, saveDoneBtn, cancelBtn);
+        editor.append(area, actions, msg);
+      }
       responseBox.append(editor);
     }
 
@@ -179,7 +210,38 @@ function renderCases() {
     printBtn.onclick = () => window.ReportPdf && window.ReportPdf.print(c);
     cardActions.append(pdfBtn, printBtn);
 
-    card.append(top, responseBox, cardActions, details);
+    let attEl = null;
+    try {
+      const clin = c.clinicalData ? JSON.parse(c.clinicalData) : null;
+      const atts = Array.isArray(clin && clin.attachments) ? clin.attachments : [];
+      if (atts.length) {
+        attEl = document.createElement('div');
+        attEl.className = 'attachments-box';
+        const ah = document.createElement('h3');
+        ah.textContent = `Załączniki (${atts.length})`;
+        const ul = document.createElement('ul');
+        ul.className = 'attachment-download-list';
+        for (const a of atts) {
+          const li = document.createElement('li');
+          const name = document.createElement('span');
+          const sz = a.sizeBytes >= 1024 * 1024
+            ? (a.sizeBytes / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB'
+            : (a.sizeBytes ? (a.sizeBytes / 1024).toFixed(1).replace('.', ',') + ' KB' : '');
+          name.textContent = sz ? `${a.fileName} (${sz})` : a.fileName;
+          const dl = document.createElement('a');
+          dl.className = 'link intranet-link att-dl-link';
+          dl.href = `/api/submissions/${encodeURIComponent(c.patientId)}/attachments/${encodeURIComponent(a.id)}`;
+          dl.setAttribute('download', a.fileName || 'zalacznik');
+          dl.textContent = 'Pobierz';
+          li.append(name, dl);
+          ul.append(li);
+        }
+        attEl.append(ah, ul);
+      }
+    } catch {}
+
+    if (attEl) card.append(top, responseBox, attEl, cardActions, details);
+    else card.append(top, responseBox, cardActions, details);
     host.append(card);
   }
 }

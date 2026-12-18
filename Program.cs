@@ -11,6 +11,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,42 @@ static List<Guid> GetAllowedPatientIds(ClaimsPrincipal user) {
     return ids;
 }
 
+const int MaxFilesPerSubmission = 5;
+const long MaxFileBytes = 10 * 1024 * 1024;
+const long MaxTotalUploadBytes = 20 * 1024 * 1024;
+const long MaxMultipartBodyBytes = 25 * 1024 * 1024;
+
+var allowedAttachmentExtensions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+    [".pdf"] = "application/pdf",
+    [".jpg"] = "image/jpeg",
+    [".jpeg"] = "image/jpeg",
+    [".png"] = "image/png",
+    [".webp"] = "image/webp",
+    [".heic"] = "image/heic",
+    [".doc"] = "application/msword",
+    [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    [".xls"] = "application/vnd.ms-excel",
+    [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    [".txt"] = "text/plain",
+    [".csv"] = "text/csv",
+    [".rtf"] = "application/rtf",
+    [".dcm"] = "application/dicom",
+    [".dicom"] = "application/dicom",
+    [".zip"] = "application/zip"
+};
+
+static string SanitizeAttachmentName(string? rawName, string ext) {
+    var baseName = Path.GetFileName(rawName?.Trim() ?? "");
+    var clean = new string(baseName.Where(ch => !char.IsControl(ch) && ch is not '/' and not '\' and not ':' and not '*' and not '?' and not '"' and not '<' and not '>' and not '|').ToArray()).Trim();
+    if (string.IsNullOrWhiteSpace(clean)) clean = "zalacznik" + ext;
+    if (clean.Length > 160) {
+        var stem = Path.GetFileNameWithoutExtension(clean);
+        var maxStem = Math.Max(1, 160 - ext.Length);
+        clean = stem[..Math.Min(stem.Length, maxStem)] + ext;
+    }
+    return clean;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 // This is a local, synthetic-data prototype, not a production clinical system.
 // Public hosting is opt-in (Portal__PublicHosting=true). The form is then open to anyone; the staff panel always needs the password.
@@ -56,14 +93,21 @@ var sql = builder.Configuration.GetConnectionString("AzureSql");
 var usingAzure = !string.IsNullOrWhiteSpace(sql);
 var reasons = new[] { "A", "B", "C" };
 var clinicalJson = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-var statuses = new[] { "Nowe", "W trakcie", "Obsłużone" };
+var statuses = new[] { "Nowe", "W trakcie", "Obsłużone", "Archiwalne" };
 // On Azure App Service only the HOME folder survives a new deployment.
 var databasePath = "patient-demo.db";
+var attachmentsDir = Path.Combine(builder.Environment.ContentRootPath, "data", "attachments");
 if (builder.Configuration["WEBSITE_SITE_NAME"] is { Length: > 0 } && builder.Configuration["HOME"] is { Length: > 0 } home) {
     Directory.CreateDirectory(Path.Combine(home, "data"));
     databasePath = Path.Combine(home, "data", "patient-demo.db");
+    attachmentsDir = Path.Combine(home, "data", "attachments");
 }
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 65536);
+Directory.CreateDirectory(attachmentsDir);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = MaxMultipartBodyBytes);
+builder.Services.Configure<FormOptions>(o => {
+    o.MultipartBodyLengthLimit = MaxMultipartBodyBytes;
+    o.ValueLengthLimit = 256 * 1024;
+});
 builder.Services.AddDbContext<PortalDb>(o => {
     if (usingAzure) o.UseSqlServer(sql!, x => x.EnableRetryOnFailure());
     else o.UseSqlite($"Data Source={databasePath}");
@@ -126,9 +170,69 @@ app.MapGet("/api/csrf", (HttpContext ctx, IAntiforgery antiforgery) =>
 app.MapGet("/api/mail-mode", () =>
     Results.Ok(new { enabled = Notification.Ready(app.Configuration) }));
 
-app.MapPost("/api/submissions", async (SubmissionInput input, PortalDb db, HttpContext ctx, IAntiforgery antiforgery) => {
+var submitJsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+
+app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforgery antiforgery) => {
     if (!await antiforgery.IsRequestValidAsync(ctx))
         return Results.BadRequest(new { message = "Odśwież formularz i spróbuj ponownie." });
+
+    SubmissionInput? input;
+    var uploadedFiles = new List<IFormFile>();
+
+    if (ctx.Request.HasFormContentType) {
+        IFormCollection form;
+        try {
+            form = await ctx.Request.ReadFormAsync();
+        }
+        catch (Exception ex) when (ex is BadHttpRequestException or InvalidDataException) {
+            return Results.Json(new { message = "Załączniki przekraczają maksymalny dopuszczalny rozmiar (łącznie 20 MB)." }, statusCode: 413);
+        }
+        var payload = form["payload"].ToString();
+        if (string.IsNullOrWhiteSpace(payload))
+            return Results.BadRequest(new { message = "Brak danych formularza." });
+        try {
+            input = JsonSerializer.Deserialize<SubmissionInput>(payload, submitJsonOptions);
+        }
+        catch (JsonException) {
+            return Results.BadRequest(new { message = "Nieprawidłowy format danych formularza." });
+        }
+        foreach (var file in form.Files) {
+            if (file.Length > 0 || !string.IsNullOrWhiteSpace(file.FileName))
+                uploadedFiles.Add(file);
+        }
+    } else {
+        if (ctx.Request.ContentLength is > 256 * 1024)
+            return Results.Json(new { message = "Zbyt duży rozmiar żądania." }, statusCode: 413);
+        try {
+            input = await ctx.Request.ReadFromJsonAsync<SubmissionInput>(submitJsonOptions);
+        }
+        catch (JsonException) {
+            return Results.BadRequest(new { message = "Nieprawidłowy format danych formularza." });
+        }
+    }
+
+    if (input is null)
+        return Results.BadRequest(new { message = "Brak danych formularza." });
+
+    // Validate attachments before touching the database or disk
+    if (uploadedFiles.Count > MaxFilesPerSubmission)
+        return Results.BadRequest(new { message = $"Możesz dodać maksymalnie {MaxFilesPerSubmission} plików." });
+    long totalUploadBytes = 0;
+    var validatedFiles = new List<(IFormFile File, string SafeName, string ContentType)>();
+    foreach (var file in uploadedFiles) {
+        if (file.Length <= 0)
+            return Results.BadRequest(new { message = $"Plik „{file.FileName}” jest pusty." });
+        if (file.Length > MaxFileBytes)
+            return Results.BadRequest(new { message = $"Plik „{file.FileName}” przekracza limit 10 MB." });
+        totalUploadBytes += file.Length;
+        if (totalUploadBytes > MaxTotalUploadBytes)
+            return Results.BadRequest(new { message = "Łączny rozmiar załączników nie może przekraczać 20 MB." });
+        var ext = Path.GetExtension(file.FileName ?? "");
+        if (string.IsNullOrEmpty(ext) || !allowedAttachmentExtensions.TryGetValue(ext, out var safeMime))
+            return Results.BadRequest(new { message = $"Nieobsługiwany typ pliku: „{file.FileName}”. Dozwolone: PDF, JPG, PNG, WEBP, HEIC, DOC/DOCX, XLS/XLSX, TXT, CSV, RTF, DICOM, ZIP." });
+        validatedFiles.Add((file, SanitizeAttachmentName(file.FileName, ext.ToLowerInvariant()), safeMime));
+    }
+
     // Unidentified patient (NN): no personal data is required or stored.
     var unknown = input.UnknownPatient;
     var first = unknown ? "Pacjent" : input.FirstName?.Trim() ?? "";
@@ -152,9 +256,6 @@ app.MapPost("/api/submissions", async (SubmissionInput input, PortalDb db, HttpC
     if (lookupPassword.Length is < 6 or > 100)
         return Results.BadRequest(new { message = "Ustaw hasło dostępu do Intranetu (od 6 do 100 znaków)." });
     var (pwHash, pwSalt) = HashLookupPassword(lookupPassword);
-    // Clinical answers are kept as one JSON document, because the PERT form is still changing.
-    if (unknown) input.Clinical?.Remove("birthDate");
-    var clinical = input.Clinical is { Count: > 0 } ? input.Clinical.ToJsonString(clinicalJson) : null;
     var target = input.Notify ? input.Recipient?.Trim() : null;
     if (input.Notify && !Notification.Valid(target))
         return Results.BadRequest(new { message = "Sprawdź adres e-mail osoby B." });
@@ -163,7 +264,45 @@ app.MapPost("/api/submissions", async (SubmissionInput input, PortalDb db, HttpC
     if (input.Notify && !Notification.Allowed(app.Configuration, target!))
         return Results.BadRequest(new { message = "Adres osoby B nie znajduje się na liście testowej. Zmień adres lub odznacz powiadomienie." });
 
+    var submissionId = Guid.NewGuid();
+    var clinicalObj = input.Clinical is { Count: > 0 } ? input.Clinical : new JsonObject();
+    if (unknown) clinicalObj.Remove("birthDate");
+    // Strip any client-supplied attachments metadata; only server-verified uploads are recorded
+    clinicalObj.Remove("attachments");
+
+    var savedMeta = new List<object>();
+    string? subAttachDir = null;
+    if (validatedFiles.Count > 0) {
+        subAttachDir = Path.Combine(attachmentsDir, submissionId.ToString("D"));
+        Directory.CreateDirectory(subAttachDir);
+        var attArray = new JsonArray();
+        try {
+            foreach (var (file, safeName, safeMime) in validatedFiles) {
+                var attId = Guid.NewGuid();
+                var destPath = Path.Combine(subAttachDir, attId.ToString("D") + ".bin");
+                await using (var fs = new FileStream(destPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                    await file.CopyToAsync(fs);
+                }
+                attArray.Add(new JsonObject {
+                    ["id"] = attId.ToString("D"),
+                    ["fileName"] = safeName,
+                    ["contentType"] = safeMime,
+                    ["sizeBytes"] = file.Length
+                });
+                savedMeta.Add(new { id = attId.ToString("D"), fileName = safeName, contentType = safeMime, sizeBytes = file.Length });
+            }
+        }
+        catch {
+            try { if (Directory.Exists(subAttachDir)) Directory.Delete(subAttachDir, true); } catch { }
+            return Results.Json(new { message = "Nie udało się zapisać załącznika na serwerze." }, statusCode: 500);
+        }
+        clinicalObj["attachments"] = attArray;
+    }
+
+    var clinical = clinicalObj.Count > 0 ? clinicalObj.ToJsonString(clinicalJson) : null;
+
     var s = new Submission {
+        Id = submissionId,
         FirstName = first,
         LastName = last,
         Phone = phone,
@@ -182,14 +321,64 @@ app.MapPost("/api/submissions", async (SubmissionInput input, PortalDb db, HttpC
         MailStatus = input.Notify ? "Brak potwierdzenia wysyłki." : "Bez powiadomienia."
     };
     db.Submissions.Add(s);
-    await db.SaveChangesAsync();
+    try {
+        await db.SaveChangesAsync();
+    }
+    catch {
+        if (subAttachDir is not null) {
+            try { if (Directory.Exists(subAttachDir)) Directory.Delete(subAttachDir, true); } catch { }
+        }
+        throw;
+    }
     if (input.Notify) {
         s.MailStatus = await Notification.SendAsync(app.Configuration, target!, s);
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException) { s.MailStatus += " Nie zapisano statusu poczty w panelu."; }
     }
-    return Results.Created("/api/submissions", new { s.Number, s.PatientId, s.CreatedUtc, s.MailStatus });
+    return Results.Created("/api/submissions", new { s.Number, s.PatientId, s.CreatedUtc, s.MailStatus, attachments = savedMeta });
 }).RequireRateLimiting("submit");
+
+// RLS-protected attachment download (Admin: any submission; Reporter: only unlocked PatientIds)
+app.MapGet("/api/submissions/{patientId:guid}/attachments/{attachmentId:guid}", async (Guid patientId, Guid attachmentId, PortalDb db, HttpContext ctx) => {
+    if (!ctx.User.IsInRole("Admin")) {
+        var allowed = GetAllowedPatientIds(ctx.User);
+        if (!allowed.Contains(patientId))
+            return Results.Forbid();
+    }
+    var s = await db.Submissions.AsNoTracking().SingleOrDefaultAsync(x => x.PatientId == patientId);
+    if (s is null || string.IsNullOrWhiteSpace(s.ClinicalData))
+        return Results.NotFound();
+
+    string? fileName = null;
+    string? contentType = null;
+    try {
+        var node = JsonNode.Parse(s.ClinicalData)?.AsObject();
+        if (node?["attachments"] is JsonArray arr) {
+            foreach (var item in arr) {
+                if (item is JsonObject obj &&
+                    Guid.TryParse(obj["id"]?.GetValue<string>(), out var id) &&
+                    id == attachmentId) {
+                    fileName = obj["fileName"]?.GetValue<string>();
+                    contentType = obj["contentType"]?.GetValue<string>();
+                    break;
+                }
+            }
+        }
+    }
+    catch (JsonException) {
+        return Results.NotFound();
+    }
+
+    if (string.IsNullOrWhiteSpace(fileName))
+        return Results.NotFound();
+
+    var path = Path.Combine(attachmentsDir, s.Id.ToString("D"), attachmentId.ToString("D") + ".bin");
+    if (!File.Exists(path))
+        return Results.NotFound();
+
+    var safeMime = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+    return Results.File(path, contentType: safeMime, fileDownloadName: fileName);
+}).RequireAuthorization("IntranetAccess");
 
 // Administrator login (full access to all reported patients)
 app.MapPost("/api/login", async (LoginInput input, HttpContext ctx, IAntiforgery antiforgery) => {
@@ -341,7 +530,7 @@ app.MapPost("/api/logout", async (HttpContext ctx, IAntiforgery antiforgery) => 
 
 // Administrator-only endpoints (Reporters receive 403 Forbidden)
 app.MapGet("/api/staff/submissions", async (PortalDb db) =>
-    Results.Ok(await db.Submissions.AsNoTracking().OrderByDescending(s => s.CreatedUtc).Take(250).ToListAsync()))
+    Results.Ok(await db.Submissions.AsNoTracking().OrderBy(s => s.Status == "Archiwalne" ? 1 : 0).ThenByDescending(s => s.CreatedUtc).Take(500).ToListAsync()))
     .RequireAuthorization("AdminOnly");
 
 app.MapPatch("/api/staff/submissions/{id:guid}", async (Guid id, StatusInput input, PortalDb db, HttpContext ctx, IAntiforgery antiforgery) => {
