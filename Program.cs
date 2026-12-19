@@ -161,7 +161,9 @@ app.Use(async (ctx, next) => {
     ctx.Response.Headers["Cache-Control"] = "no-store";
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["X-Frame-Options"] = "DENY";
-    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    // same-origin, not no-referrer: App Service authentication refuses a signed-in POST that carries no Referer
+    // (its protection against forged requests). Other sites still receive no referrer.
+    ctx.Response.Headers["Referrer-Policy"] = "same-origin";
     ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     await next();
 });
