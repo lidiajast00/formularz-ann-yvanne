@@ -243,7 +243,8 @@ function consultationBox(item){
   meta.className='quiet';
   if(item.consultationUpdatedUtc){
     const iso=item.consultationUpdatedUtc.endsWith('Z')?item.consultationUpdatedUtc:item.consultationUpdatedUtc+'Z';
-    meta.textContent='Ostatnia odpowiedź: '+new Date(iso).toLocaleString('en-GB')+' • GUID pacjenta: '+item.patientId;
+    const who=personLabel(item.consultationAuthorName,item.consultationAuthorEmail);
+    meta.textContent='Ostatnia odpowiedź: '+new Date(iso).toLocaleString('en-GB')+(who?' • wpisał(a): '+who:'')+' • GUID pacjenta: '+item.patientId;
   }else{
     meta.textContent='Brak odpowiedzi. Po zapisaniu zgłaszający zobaczy ją po zalogowaniu swoim GUID ('+item.patientId+') i hasłem.';
   }
@@ -353,6 +354,8 @@ function consultationBox(item){
       if(!res.ok)throw new Error(body.message||'Nie udało się zapisać odpowiedzi.');
       item.consultationResponse=body.consultationResponse;
       item.consultationUpdatedUtc=body.consultationUpdatedUtc;
+      item.consultationAuthorName=body.consultationAuthorName;
+      item.consultationAuthorEmail=body.consultationAuthorEmail;
       if(body.status)item.status=body.status;
       editingCases.delete(item.id);
       report('Odpowiedź dla '+item.number+' została zapisana i zamknięta do podglądu.');
@@ -423,7 +426,7 @@ function render(){
       if(dateFrom&&day<dateFrom)return false;
       if(dateTo&&day>dateTo)return false;
     }
-    return [r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,r.senderPwz,r.patientId,r.number,r.recipient,formLabelOf(r)].join(' ').toLocaleLowerCase('pl').includes(q);
+    return [r.firstName,r.lastName,r.phone,r.email,r.senderFirst,r.senderLast,(clinicalOf(r)||{}).senderPhone,r.senderPwz,r.patientId,r.number,r.recipient,formLabelOf(r)].join(' ').toLocaleLowerCase('pl').includes(q);
   });
   $('rows').replaceChildren();
   if(!rows.length){
@@ -439,7 +442,9 @@ function render(){
     const isArchived=item.status==='Archiwalne';
     if(isArchived)tr.className='archived-row';
     const utc=item.createdUtc.endsWith('Z')?item.createdUtc:item.createdUtc+'Z';
-    const vals=[`${item.firstName} ${item.lastName}`,item.phone||'',item.email||'',null,new Date(utc).toLocaleString('en-GB')];
+    const reporterPhone=(clinicalOf(item)||{}).senderPhone||'';
+    const vals=[`${item.firstName} ${item.lastName}`,[item.senderFirst,item.senderLast].filter(Boolean).join(' '),reporterPhone,null,new Date(utc).toLocaleString('en-GB')];
+    const cellLabels=[null,'Zgłaszający','Telefon'];
     for(let ci=0;ci<vals.length;ci++){
       const td=document.createElement('td');
       if(ci===3){
@@ -449,6 +454,7 @@ function render(){
         kind.textContent=shock?'Wstrząs kardiogenny':'PERT';
         td.append(kind);
       }else td.textContent=vals[ci];
+      if(cellLabels[ci]&&vals[ci])td.dataset.label=cellLabels[ci];
       tr.append(td);
     }
     const details=document.createElement('details');
@@ -536,7 +542,8 @@ async function setupLogin(){
     :(loginError==='konfiguracja'||(info&&authMode==='microsoft'&&!info.ready))?'Logowanie kontem Microsoft nie jest jeszcze włączone dla tej strony.':'';
   $('ms-message').textContent=msg;$('ms-message').hidden=!msg;$('ms-switch').hidden=loginError!=='brak-dostepu';
 }
-async function showUser(){const info=await authInfo();const name=info&&info.user;$('signed-in').textContent=name?'Zalogowano: '+name:'';$('signed-in').hidden=!name||name==='demo-staff';}
+function personLabel(name,email){return name&&email&&name!==email?name+' ('+email+')':(name||email||'');}
+async function showUser(){const info=await authInfo();const email=info&&info.user;$('signed-in').textContent=email?'Zalogowano: '+personLabel(info.displayName,email):'';$('signed-in').hidden=!email||email==='demo-staff';}
 async function load(){try{const r=await fetch('/api/staff/submissions',{cache:'no-store'});if(r.status===401||r.status===403){showLogin();return;}if(!r.ok)throw new Error('Nie udało się pobrać zgłoszeń.');records=await r.json();showDashboard();render();showUser();}catch(err){if($('dashboard').hidden){showLogin();$('login-message').textContent=err.message;}else report(err.message);}}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-message').textContent='';const submit=e.currentTarget.querySelector('button');submit.disabled=true;try{const r=await request('/api/login','POST',{password:$('login-form').elements.password.value});if(!r.ok)throw new Error(r.status===429?'Limit prób. Poczekaj kilka minut.':'Logowanie nie powiodło się.');$('login-form').reset();await load();}catch(err){$('login-message').textContent=err.message;}finally{submit.disabled=false;}});
 $('logout').addEventListener('click',async()=>{try{const r=await request('/api/logout','POST');if(!r.ok&&r.status!==401)throw new Error('Wylogowanie nie powiodło się.');if(authMode==='microsoft'){location.href='/.auth/logout?post_logout_redirect_uri=/staff.html';return;}showLogin();}catch(err){report(err.message);}});

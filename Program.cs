@@ -405,6 +405,7 @@ app.MapPost("/api/login", async (LoginInput input, HttpContext ctx, IAntiforgery
         return Results.Unauthorized();
     var identity = new ClaimsIdentity(new[] {
         new Claim(ClaimTypes.Name, "demo-staff"),
+        new Claim("display_name", "Personel (logowanie hasłem)"),
         new Claim(ClaimTypes.Role, "Admin")
     }, CookieAuthenticationDefaults.AuthenticationScheme);
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
@@ -415,7 +416,8 @@ app.MapPost("/api/login", async (LoginInput input, HttpContext ctx, IAntiforgery
 app.MapGet("/api/staff/auth-mode", (HttpContext ctx) => Results.Ok(new {
     mode = publicHosting ? "microsoft" : "password",
     ready = !publicHosting || (easyAuthOn && staffAccounts.Count > 0),
-    user = ctx.User.IsInRole("Admin") ? ctx.User.Identity?.Name : null
+    user = ctx.User.IsInRole("Admin") ? ctx.User.Identity?.Name : null,
+    displayName = ctx.User.IsInRole("Admin") ? ctx.User.FindFirst("display_name")?.Value : null
 }));
 
 // Microsoft sign-in for staff (hosted site). App Service authentication signs the person in at /.auth/login/aad
@@ -433,8 +435,10 @@ app.MapGet("/api/staff/microsoft-signin", async (HttpContext ctx) => {
         app.Logger.LogWarning("Staff panel refused for a Microsoft account that is not on Portal__StaffAccounts.");
         return Results.Redirect("/staff.html?blad=brak-dostepu");
     }
+    var displayName = MicrosoftDisplayName(ctx.Request.Headers["X-MS-CLIENT-PRINCIPAL"].ToString());
     var identity = new ClaimsIdentity(new[] {
         new Claim(ClaimTypes.Name, name.Length > 0 ? name : objectId),
+        new Claim("display_name", displayName ?? (name.Length > 0 ? name : objectId)),
         new Claim(ClaimTypes.Role, "Admin")
     }, CookieAuthenticationDefaults.AuthenticationScheme);
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
@@ -529,7 +533,8 @@ app.MapGet("/api/intranet/cases", async (PortalDb db, HttpContext ctx) => {
                 s.MailStatus,
                 s.ClinicalData,
                 s.ConsultationResponse,
-                s.ConsultationUpdatedUtc
+                s.ConsultationUpdatedUtc,
+                s.ConsultationAuthorName
             })
             .ToListAsync();
         return Results.Ok(new { role = "Admin", cases = all });
@@ -561,7 +566,8 @@ app.MapGet("/api/intranet/cases", async (PortalDb db, HttpContext ctx) => {
             s.MailStatus,
             s.ClinicalData,
             s.ConsultationResponse,
-            s.ConsultationUpdatedUtc
+            s.ConsultationUpdatedUtc,
+            s.ConsultationAuthorName
         })
         .ToListAsync();
     return Results.Ok(new { role = "Reporter", cases = own });
@@ -604,6 +610,10 @@ app.MapPut("/api/staff/submissions/{id:guid}/consultation", async (Guid id, Cons
 
     s.ConsultationResponse = string.IsNullOrEmpty(text) ? null : text;
     s.ConsultationUpdatedUtc = string.IsNullOrEmpty(text) ? null : DateTime.UtcNow;
+    var authorEmail = ctx.User.Identity?.Name;
+    var authorName = ctx.User.FindFirst("display_name")?.Value ?? authorEmail;
+    s.ConsultationAuthorName = string.IsNullOrEmpty(text) ? null : Shorten(authorName, 200);
+    s.ConsultationAuthorEmail = string.IsNullOrEmpty(text) || authorEmail is null or "demo-staff" ? null : Shorten(authorEmail, 200);
     if (!string.IsNullOrEmpty(input.Status))
         s.Status = input.Status;
 
@@ -614,12 +624,26 @@ app.MapPut("/api/staff/submissions/{id:guid}/consultation", async (Guid id, Cons
         app.Logger.LogError(e, "Failed to save consultation response.");
         return Results.Json(new { message = "Nie udało się zapisać odpowiedzi w bazie danych." }, statusCode: 500);
     }
-    return Results.Ok(new { s.Id, s.Status, s.ConsultationResponse, s.ConsultationUpdatedUtc });
+    return Results.Ok(new { s.Id, s.Status, s.ConsultationResponse, s.ConsultationUpdatedUtc, s.ConsultationAuthorName, s.ConsultationAuthorEmail });
 }).RequireAuthorization("AdminOnly");
 
 if (!publicHosting) app.Run("http://127.0.0.1:5080");
 else if (builder.Configuration["PORT"] is { Length: > 0 } port) app.Run($"http://*:{port}");
 else app.Run();
+
+// The person's name from App Service authentication's X-MS-CLIENT-PRINCIPAL header (Base64 JSON with the sign-in claims).
+static string? MicrosoftDisplayName(string principalB64) {
+    if (string.IsNullOrWhiteSpace(principalB64)) return null;
+    try {
+        var doc = JsonNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(principalB64)));
+        foreach (var claim in doc?["claims"]?.AsArray() ?? new JsonArray())
+            if (claim?["typ"]?.GetValue<string>() == "name" && claim["val"]?.GetValue<string>() is { Length: > 0 } v
+                && !v.Any(char.IsControl))
+                return Shorten(v.Trim(), 120);
+    } catch (Exception e) when (e is FormatException or JsonException or InvalidOperationException) { }
+    return null;
+}
+static string? Shorten(string? value, int max) => value is null ? null : value.Length <= max ? value : value[..max];
 
 record SubmissionInput(string? FirstName, string? LastName, string? Phone, string? Email, string? Reason, bool TestData, string? SenderFirst, string? SenderLast, string? SenderPwz, string? Description, bool Notify, string? Recipient, string? LookupPassword, bool UnknownPatient = false, JsonObject? Clinical = null);
 record IntranetLoginInput(string? PatientId, string? Password);
@@ -642,6 +666,8 @@ class Submission {
     [JsonIgnore][MaxLength(100)] public string? LookupPasswordSalt { get; set; }
     public string? ConsultationResponse { get; set; }
     public DateTime? ConsultationUpdatedUtc { get; set; }
+    [MaxLength(200)] public string? ConsultationAuthorName { get; set; }
+    [MaxLength(200)] public string? ConsultationAuthorEmail { get; set; }
     [MaxLength(120)] public string? MailStatus { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     [MaxLength(100)] public string FirstName { get; set; } = "";

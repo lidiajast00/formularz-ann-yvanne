@@ -344,3 +344,6 @@ body.theme-shock .scai-table tbody tr:hover{background:#faf2f4}
 .ms-button{display:flex;align-items:center;justify-content:center;min-height:46px;padding:12px 18px;background:var(--navy);color:#fff;border-radius:6px;font-weight:600;text-decoration:none}
 .ms-button:hover{background:#111f40;color:#fff;text-decoration:none}
 .signed-in{align-self:center;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+
+/* Lista zgłoszeń na telefonie: podpis przed danymi zgłaszającego (nagłówki tabeli są wtedy ukryte) */
+@media(max-width:760px){td[data-label]::before{content:attr(data-label) ": ";color:var(--soft);font-size:13px}}

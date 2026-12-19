@@ -163,6 +163,7 @@
     if (item.consultationResponse) {
       sections.push(['Odpowiedź konsultacyjna zespołu', [
         ['Data odpowiedzi', formatUtc(item.consultationUpdatedUtc)],
+        ['Odpowiedź wpisał(a)', item.consultationAuthorName || null],
         ['', item.consultationResponse]
       ]]);
     }
@@ -316,6 +317,7 @@
     if (item.consultationResponse) {
       sections.push(['Odpowiedź konsultacyjna zespołu', [
         ['Data odpowiedzi', formatUtc(item.consultationUpdatedUtc)],
+        ['Odpowiedź wpisał(a)', item.consultationAuthorName || null],
         ['', item.consultationResponse]
       ]]);
     }

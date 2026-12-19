@@ -98,7 +98,8 @@ function renderCases() {
     if (c.consultationResponse) {
       const rMeta = document.createElement('p');
       rMeta.className = 'quiet';
-      rMeta.textContent = 'Zaktualizowano: ' + formatUtc(c.consultationUpdatedUtc);
+      rMeta.textContent = 'Zaktualizowano: ' + formatUtc(c.consultationUpdatedUtc) +
+        (c.consultationAuthorName ? ' • Odpowiedź wpisał(a): ' + c.consultationAuthorName : '');
       const rText = document.createElement('div');
       rText.className = 'response-text';
       rText.textContent = c.consultationResponse;
@@ -174,6 +175,7 @@ function renderCases() {
             if (!res.ok) throw new Error(body.message || 'Nie udało się zapisać odpowiedzi.');
             c.consultationResponse = body.consultationResponse;
             c.consultationUpdatedUtc = body.consultationUpdatedUtc;
+            c.consultationAuthorName = body.consultationAuthorName;
             c.status = body.status || c.status;
             editingCases.delete(c.id);
             renderCases();

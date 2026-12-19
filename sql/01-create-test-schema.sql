@@ -15,7 +15,8 @@ BEGIN
    SenderFirst nvarchar(100) NULL, SenderLast nvarchar(100) NULL,
    Description nvarchar(4000) NULL, Recipient nvarchar(200) NULL, MailStatus nvarchar(120) NULL,
    LookupPasswordHash nvarchar(200) NULL, LookupPasswordSalt nvarchar(100) NULL,
-   ConsultationResponse nvarchar(max) NULL, ConsultationUpdatedUtc datetime2(7) NULL
+   ConsultationResponse nvarchar(max) NULL, ConsultationUpdatedUtc datetime2(7) NULL,
+   ConsultationAuthorName nvarchar(200) NULL, ConsultationAuthorEmail nvarchar(200) NULL
  );
  CREATE INDEX IX_Submissions_CreatedUtc ON dbo.Submissions(CreatedUtc DESC);
 END
@@ -34,6 +35,8 @@ BEGIN
  IF COL_LENGTH('dbo.Submissions','LookupPasswordSalt') IS NULL ALTER TABLE dbo.Submissions ADD LookupPasswordSalt nvarchar(100) NULL;
  IF COL_LENGTH('dbo.Submissions','ConsultationResponse') IS NULL ALTER TABLE dbo.Submissions ADD ConsultationResponse nvarchar(max) NULL;
  IF COL_LENGTH('dbo.Submissions','ConsultationUpdatedUtc') IS NULL ALTER TABLE dbo.Submissions ADD ConsultationUpdatedUtc datetime2(7) NULL;
+ IF COL_LENGTH('dbo.Submissions','ConsultationAuthorName') IS NULL ALTER TABLE dbo.Submissions ADD ConsultationAuthorName nvarchar(200) NULL;
+ IF COL_LENGTH('dbo.Submissions','ConsultationAuthorEmail') IS NULL ALTER TABLE dbo.Submissions ADD ConsultationAuthorEmail nvarchar(200) NULL;
 END;
 IF COL_LENGTH('dbo.Submissions','SenderPwz') IS NULL
 BEGIN

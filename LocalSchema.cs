@@ -42,7 +42,9 @@ static class LocalSchema {
             ["LookupPasswordHash"] = "TEXT NULL",
             ["LookupPasswordSalt"] = "TEXT NULL",
             ["ConsultationResponse"] = "TEXT NULL",
-            ["ConsultationUpdatedUtc"] = "TEXT NULL"
+            ["ConsultationUpdatedUtc"] = "TEXT NULL",
+            ["ConsultationAuthorName"] = "TEXT NULL",
+            ["ConsultationAuthorEmail"] = "TEXT NULL"
         };
         if (columns.Contains("Sequence")) {
             foreach (var (col, ddl) in newColumns) {
