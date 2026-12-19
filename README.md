@@ -25,9 +25,19 @@ Lokalny SQL Server Express z Windows Authentication (wyłącznie test na tym sam
 Przełącznik -UseAzureSql wybiera sterownik SQL Server. Bez niego aplikacja używa SQLite. Nie podawaj hasła w czacie. Przy wersji testowej kontroluj ostrzeżenia poleceniem dotnet list package --vulnerable --include-transitive. Nie wdrażaj przed usunięciem ostrzeżeń, weryfikacją bezpieczeństwa, uprawnień, audytu i wymagań ochrony danych.
 
 ## Hosting testowy w Azure App Service
-Domyślnie aplikacja działa tylko lokalnie. Aby formularz był dostępny dla każdego, kto ma link, ustaw w App Service (Settings > Environment variables):
+Domyślnie aplikacja działa tylko lokalnie. Na stronie w Azure formularze i sprawdzanie statusu są otwarte dla każdego, kto ma link, a panel personelu otwiera się tylko po zalogowaniu kontem Microsoft z listy personelu.
+
+Ustaw w App Service (Settings > Environment variables):
 
 - Portal__PublicHosting = true
-- Portal__DemoPassword = hasło do panelu personelu, co najmniej 5 znaków. Na publicznym adresie krótkie hasło łatwo odgadnąć, a daje ono dostęp do wszystkich zgłoszeń; przed prawdziwym użyciem ustaw długie
+- Portal__StaffAccounts = adresy kont Microsoft personelu, oddzielone przecinkami, np. `anna@szpital.pl, jan@szpital.pl` (zamiast adresu można wpisać Object ID konta)
 
-Wyłącz App Service authentication, włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Lista pacjentów zawsze wymaga hasła. Tylko dane fikcyjne.
+Włącz logowanie Microsoft (Settings > Authentication):
+
+- Identity provider: Microsoft
+- Restrict access: **Allow unauthenticated access**. Przy „Require authentication” logowania wymagałyby też formularze.
+- Unauthenticated requests: HTTP 302 lub 401 — przy dozwolonym dostępie anonimowym nie ma znaczenia
+
+Aplikacja ufa danym logowania tylko wtedy, gdy App Service authentication jest włączone (WEBSITE_AUTH_ENABLED). Jeśli je wyłączysz, panel personelu jest zamknięty dla wszystkich. Hasło Portal__DemoPassword działa tylko na własnym komputerze.
+
+Włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Tylko dane fikcyjne.

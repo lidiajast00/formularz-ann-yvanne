@@ -82,13 +82,21 @@ static string SanitizeAttachmentName(string? rawName, string ext) {
 
 var builder = WebApplication.CreateBuilder(args);
 // This is a local, synthetic-data prototype, not a production clinical system.
-// Public hosting is opt-in (Portal__PublicHosting=true). The form is then open to anyone; the staff panel always needs the password.
+// Public hosting is opt-in (Portal__PublicHosting=true). The forms and the status check are then open to anyone.
+// Staff panel: on the hosted site only Microsoft accounts on the Portal__StaffAccounts list (App Service authentication);
+// on a local computer the Portal__DemoPassword password.
 var publicHosting = builder.Configuration.GetValue<bool>("Portal:PublicHosting");
 if (!publicHosting && !builder.Environment.IsDevelopment())
     throw new InvalidOperationException("Set Portal__PublicHosting=true to host this prototype. See README.");
 var password = builder.Configuration["Portal:DemoPassword"];
-if (string.IsNullOrWhiteSpace(password) || password.Length < 5)
+if (!publicHosting && (string.IsNullOrWhiteSpace(password) || password.Length < 5))
     throw new InvalidOperationException("Set Portal__DemoPassword (minimum 5 characters). See README.");
+// App Service sets WEBSITE_AUTH_ENABLED=True when its authentication is on. Only then does it remove any
+// X-MS-CLIENT-PRINCIPAL-* headers a visitor sends and add its own, so only then are those headers trusted.
+var easyAuthOn = string.Equals(builder.Configuration["WEBSITE_AUTH_ENABLED"], "True", StringComparison.OrdinalIgnoreCase);
+var staffAccounts = (builder.Configuration["Portal:StaffAccounts"] ?? "")
+    .Split(new[] { ',', ';', ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(x => x.ToLowerInvariant()).ToHashSet();
 var sql = builder.Configuration.GetConnectionString("AzureSql");
 var usingAzure = !string.IsNullOrWhiteSpace(sql);
 var reasons = new[] { "PERT", "Wstrząs kardiogenny", "A", "B", "C" };
@@ -249,6 +257,11 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
     var description = input.Description?.Trim() ?? "";
     if (senderFirst.Length is < 1 or > 100 || senderLast.Length is < 1 or > 100 || description.Length is < 1 or > 4000)
         return Results.BadRequest(new { message = "Uzupełnij dane zgłaszającego i opis (do 4000 znaków)." });
+    string ClinicalText(string key) => input.Clinical?[key] is JsonValue v && v.TryGetValue<string>(out var t) ? t.Trim() : "";
+    var senderCentre = ClinicalText("senderCentre");
+    var senderPhone = ClinicalText("senderPhone");
+    if (senderCentre.Length is < 1 or > 200 || !Regex.IsMatch(senderPhone, @"^[+0-9 ()-]{6,30}$"))
+        return Results.BadRequest(new { message = "Uzupełnij imię, nazwisko, ośrodek i telefon kontaktowy." });
     var senderPwz = input.SenderPwz?.Trim();
     if (senderPwz is { Length: > 30 } || (senderPwz?.Any(char.IsControl) ?? false))
         return Results.BadRequest(new { message = "Wpisz do 30 znaków w polu PWZ lub pozostaw je puste." });
@@ -382,6 +395,8 @@ app.MapGet("/api/submissions/{patientId:guid}/attachments/{attachmentId:guid}", 
 
 // Administrator login (full access to all reported patients)
 app.MapPost("/api/login", async (LoginInput input, HttpContext ctx, IAntiforgery antiforgery) => {
+    if (publicHosting)
+        return Results.NotFound(new { message = "Zaloguj się kontem Microsoft." });
     if (!await antiforgery.IsRequestValidAsync(ctx))
         return Results.BadRequest(new { message = "Odśwież stronę." });
     var provided = SHA256.HashData(Encoding.UTF8.GetBytes(input.Password ?? ""));
@@ -395,6 +410,36 @@ app.MapPost("/api/login", async (LoginInput input, HttpContext ctx, IAntiforgery
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
     return Results.Ok();
 }).RequireRateLimiting("login");
+
+// How staff sign in here, and who is signed in now.
+app.MapGet("/api/staff/auth-mode", (HttpContext ctx) => Results.Ok(new {
+    mode = publicHosting ? "microsoft" : "password",
+    ready = !publicHosting || (easyAuthOn && staffAccounts.Count > 0),
+    user = ctx.User.IsInRole("Admin") ? ctx.User.Identity?.Name : null
+}));
+
+// Microsoft sign-in for staff (hosted site). App Service authentication signs the person in at /.auth/login/aad
+// and sends them back here; the panel opens only for accounts on the Portal__StaffAccounts list.
+app.MapGet("/api/staff/microsoft-signin", async (HttpContext ctx) => {
+    if (!publicHosting) return Results.NotFound();
+    if (!easyAuthOn || staffAccounts.Count == 0) return Results.Redirect("/staff.html?blad=konfiguracja");
+    var idp = ctx.Request.Headers["X-MS-CLIENT-PRINCIPAL-IDP"].ToString();
+    var name = ctx.Request.Headers["X-MS-CLIENT-PRINCIPAL-NAME"].ToString().Trim();
+    var objectId = ctx.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"].ToString().Trim();
+    if (name.Length == 0 && objectId.Length == 0)
+        return Results.Redirect("/.auth/login/aad?post_login_redirect_uri=/api/staff/microsoft-signin");
+    var microsoft = idp is "aad" or "azureactivedirectory";
+    if (!microsoft || !(staffAccounts.Contains(name.ToLowerInvariant()) || (objectId.Length > 0 && staffAccounts.Contains(objectId.ToLowerInvariant())))) {
+        app.Logger.LogWarning("Staff panel refused for a Microsoft account that is not on Portal__StaffAccounts.");
+        return Results.Redirect("/staff.html?blad=brak-dostepu");
+    }
+    var identity = new ClaimsIdentity(new[] {
+        new Claim(ClaimTypes.Name, name.Length > 0 ? name : objectId),
+        new Claim(ClaimTypes.Role, "Admin")
+    }, CookieAuthenticationDefaults.AuthenticationScheme);
+    await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+    return Results.Redirect("/staff.html");
+});
 
 // Intranet RLS login for reportees (restricted explicitly to unlocked PatientId GUIDs)
 app.MapPost("/api/intranet/login", async (IntranetLoginInput input, PortalDb db, HttpContext ctx, IAntiforgery antiforgery) => {

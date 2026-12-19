@@ -6,7 +6,7 @@ async function request(path, method, data) {
   const r = await fetch('/api/csrf', {cache:'no-store'}); if (!r.ok) throw new Error('Nie można połączyć się z serwerem.'); const {token} = await r.json();
   return fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:data===undefined?undefined:JSON.stringify(data)});
 }
-function showLogin(){records=[];openCases.clear();editingCases.clear();$('rows').replaceChildren();$('login-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
+function showLogin(){$('signed-in').hidden=true;records=[];openCases.clear();editingCases.clear();$('rows').replaceChildren();$('login-panel').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;}
 function showDashboard(){$('login-panel').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;}
 function report(message){$('staff-message').textContent=message;}
 // Pełne dane zgłoszenia. Każda sekcja to lista [etykieta, wartość]; null pomija pole, brak wartości daje „—”.
@@ -75,8 +75,8 @@ function shockSections(item,c){
   ]];
   const sender=['Lekarz kierujący i zgłoszenie',[
     ['Lekarz kierujący',[item.senderFirst,item.senderLast].filter(Boolean).join(' ')],
-    ['Szpital / Ośrodek',c.senderCentre||''],
-    ['Tel. kom. lekarza',ifFilled(c.senderPhone)],
+    ['Ośrodek zgłaszający',c.senderCentre||''],
+    ['Telefon kontaktowy',ifFilled(c.senderPhone)],
     ['GUID pacjenta',item.patientId],
     ['Powiadomienie dla',item.recipient||''],
     ['Status e-mail',item.mailStatus||'']
@@ -110,13 +110,13 @@ function shockSections(item,c){
     ]],
     ['Badania laboratoryjne',[
       ['Data badań',showDate(c.labDate)],
-      ['Hb / Htk / RBC',[c.hb&&'Hb '+c.hb,c.htk&&'Htk '+c.htk+'%',c.rbc&&'RBC '+c.rbc].filter(Boolean).join(' • ')],
-      ['WBC / Plt',[c.wbc&&'WBC '+c.wbc,c.plt&&'Plt '+c.plt].filter(Boolean).join(' • ')],
+      ['Hb / Htk / RBC',[c.hb&&'Hb '+c.hb+' g/dl',c.htk&&'Htk '+c.htk+'%',c.rbc&&'RBC '+c.rbc+' mln/µl'].filter(Boolean).join(' • ')],
+      ['WBC / Plt',[c.wbc&&'WBC '+c.wbc+' tys./µl',c.plt&&'Plt '+c.plt+' tys./µl'].filter(Boolean).join(' • ')],
       ['APTT / INR',[c.aptt&&'APTT '+c.aptt+' s',c.inr&&'INR '+c.inr].filter(Boolean).join(' • ')],
       ['Gazometria',[c.ph&&'pH '+c.ph,c.po2&&'pO2 '+c.po2+' mmHg',c.pco2&&'pCO2 '+c.pco2+' mmHg',c.lactate&&'Lac '+c.lactate+' mmol/l',c.svo2&&'SvO2 '+c.svo2+'%'].filter(Boolean).join(' • ')],
-      ['K+ / Glukoza / CRP',[c.potassium&&'K+ '+c.potassium,c.glucose&&'Glu '+c.glucose,c.crp&&'CRP '+c.crp].filter(Boolean).join(' • ')],
-      ['Cr / GFR',[c.creatinine&&'Cr '+c.creatinine,c.gfr&&'GFR '+c.gfr+' ml/min/1,73 m²'].filter(Boolean).join(' • ')],
-      ['AST / ALT / GGTP',[c.ast&&'AST '+c.ast,c.alt&&'ALT '+c.alt,c.ggtp&&'GGTP '+c.ggtp].filter(Boolean).join(' • ')],
+      ['K+ / Glukoza / CRP',[c.potassium&&'K+ '+c.potassium+' mmol/l',c.glucose&&'Glu '+c.glucose+' mg/dl',c.crp&&'CRP '+c.crp+' mg/l'].filter(Boolean).join(' • ')],
+      ['Cr / GFR',[c.creatinine&&'Cr '+c.creatinine+' mg/dl',c.gfr&&'GFR '+c.gfr+' ml/min/1,73 m²'].filter(Boolean).join(' • ')],
+      ['AST / ALT / GGTP',[c.ast&&'AST '+c.ast+' U/l',c.alt&&'ALT '+c.alt+' U/l',c.ggtp&&'GGTP '+c.ggtp+' U/l'].filter(Boolean).join(' • ')],
       ['Inne badania lab.',ifFilled(c.labOther)]
     ]],
     ['Aktualne leczenie',[
@@ -169,7 +169,7 @@ function caseSections(item){
   if(saved&&isShockCase(item))return shockSections(item,c);
   const sender=['Zgłoszenie',[
     ['Wypełnia',[item.senderFirst,item.senderLast].filter(Boolean).join(' ')],['PWZ osoby wypełniającej',ifFilled(item.senderPwz)],
-    ['Ośrodek zgłaszający',saved?c.senderCentre:null],['GUID pacjenta',item.patientId],
+    ['Ośrodek zgłaszający',saved?c.senderCentre:null],['Telefon kontaktowy',saved?ifFilled(c.senderPhone):null],['GUID pacjenta',item.patientId],
     ['Powiadomienie dla',item.recipient||''],['Status e-mail',item.mailStatus||'']]];
   const patient=['Dane pacjenta',[
     ['Pacjent',item.firstName+' '+item.lastName],['Telefon',item.phone],['E-mail',ifFilled(item.email)],
@@ -522,7 +522,22 @@ function render(){
     $('rows').append(tr,full);
   }
 }
-async function load(){try{const r=await fetch('/api/staff/submissions',{cache:'no-store'});if(r.status===401||r.status===403){showLogin();return;}if(!r.ok)throw new Error('Nie udało się pobrać zgłoszeń.');records=await r.json();showDashboard();render();}catch(err){if($('dashboard').hidden){showLogin();$('login-message').textContent=err.message;}else report(err.message);}}
+// Logowanie: na stronie w Azure kontem Microsoft (lista personelu), na własnym komputerze hasłem.
+let authMode='password';
+const loginError=new URLSearchParams(location.search).get('blad');
+if(loginError)history.replaceState(null,'',location.pathname);
+async function authInfo(){try{const r=await fetch('/api/staff/auth-mode',{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}}
+async function setupLogin(){
+  const info=await authInfo();
+  authMode=info&&info.mode==='microsoft'?'microsoft':'password';
+  $('login-form').hidden=authMode!=='password';
+  $('ms-login').hidden=authMode!=='microsoft';
+  const msg=loginError==='brak-dostepu'?'To konto Microsoft nie ma dostępu do panelu. Poproś o dopisanie Twojego adresu do listy personelu albo zaloguj się innym kontem.'
+    :(loginError==='konfiguracja'||(info&&authMode==='microsoft'&&!info.ready))?'Logowanie kontem Microsoft nie jest jeszcze włączone dla tej strony.':'';
+  $('ms-message').textContent=msg;$('ms-message').hidden=!msg;$('ms-switch').hidden=loginError!=='brak-dostepu';
+}
+async function showUser(){const info=await authInfo();const name=info&&info.user;$('signed-in').textContent=name?'Zalogowano: '+name:'';$('signed-in').hidden=!name||name==='demo-staff';}
+async function load(){try{const r=await fetch('/api/staff/submissions',{cache:'no-store'});if(r.status===401||r.status===403){showLogin();return;}if(!r.ok)throw new Error('Nie udało się pobrać zgłoszeń.');records=await r.json();showDashboard();render();showUser();}catch(err){if($('dashboard').hidden){showLogin();$('login-message').textContent=err.message;}else report(err.message);}}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();$('login-message').textContent='';const submit=e.currentTarget.querySelector('button');submit.disabled=true;try{const r=await request('/api/login','POST',{password:$('login-form').elements.password.value});if(!r.ok)throw new Error(r.status===429?'Limit prób. Poczekaj kilka minut.':'Logowanie nie powiodło się.');$('login-form').reset();await load();}catch(err){$('login-message').textContent=err.message;}finally{submit.disabled=false;}});
-$('logout').addEventListener('click',async()=>{try{const r=await request('/api/logout','POST');if(!r.ok&&r.status!==401)throw new Error('Wylogowanie nie powiodło się.');showLogin();}catch(err){report(err.message);}});
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('type-filter').addEventListener('change',render);$('filter').addEventListener('change',render);$('date-from').addEventListener('change',render);$('date-to').addEventListener('change',render);$('clear-filters').addEventListener('click',()=>{$('search').value='';$('type-filter').value='Wszystkie';$('filter').value='Aktywne';$('date-from').value='';$('date-to').value='';render();});load();
+$('logout').addEventListener('click',async()=>{try{const r=await request('/api/logout','POST');if(!r.ok&&r.status!==401)throw new Error('Wylogowanie nie powiodło się.');if(authMode==='microsoft'){location.href='/.auth/logout?post_logout_redirect_uri=/staff.html';return;}showLogin();}catch(err){report(err.message);}});
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('type-filter').addEventListener('change',render);$('filter').addEventListener('change',render);$('date-from').addEventListener('change',render);$('date-to').addEventListener('change',render);$('clear-filters').addEventListener('click',()=>{$('search').value='';$('type-filter').value='Wszystkie';$('filter').value='Aktywne';$('date-from').value='';$('date-to').value='';render();});setupLogin().then(load);

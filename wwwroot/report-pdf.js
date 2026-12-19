@@ -94,11 +94,11 @@
       ]],
       ['Badania laboratoryjne', [
         ['Data badań', showDate(c.labDate) || '—'],
-        ['Morfologia', [c.hb && 'Hb ' + c.hb, c.htk && 'Htk ' + c.htk + '%', c.rbc && 'RBC ' + c.rbc, c.wbc && 'WBC ' + c.wbc, c.plt && 'Plt ' + c.plt].filter(Boolean).join(', ') || '—'],
+        ['Morfologia', [c.hb && 'Hb ' + c.hb + ' g/dl', c.htk && 'Htk ' + c.htk + '%', c.rbc && 'RBC ' + c.rbc + ' mln/µl', c.wbc && 'WBC ' + c.wbc + ' tys./µl', c.plt && 'Plt ' + c.plt + ' tys./µl'].filter(Boolean).join(', ') || '—'],
         ['Krzepnięcie', [c.aptt && 'APTT ' + c.aptt + ' s', c.inr && 'INR ' + c.inr].filter(Boolean).join(', ') || '—'],
         ['Gazometria', [c.ph && 'pH ' + c.ph, c.po2 && 'pO2 ' + c.po2 + ' mmHg', c.pco2 && 'pCO2 ' + c.pco2 + ' mmHg', c.lactate && 'Lac ' + c.lactate + ' mmol/l', c.svo2 && 'SvO2 ' + c.svo2 + '%'].filter(Boolean).join(', ') || '—'],
-        ['Biochemia', [c.potassium && 'K+ ' + c.potassium + ' mmol/l', c.glucose && 'Glukoza ' + c.glucose, c.crp && 'CRP ' + c.crp, c.creatinine && 'Cr ' + c.creatinine, c.gfr && 'GFR ' + c.gfr + ' ml/min/1,73 m²'].filter(Boolean).join(', ') || '—'],
-        ['Próby wątrobowe', [c.ast && 'AST ' + c.ast, c.alt && 'ALT ' + c.alt, c.ggtp && 'GGTP ' + c.ggtp].filter(Boolean).join(', ') || '—'],
+        ['Biochemia', [c.potassium && 'K+ ' + c.potassium + ' mmol/l', c.glucose && 'Glukoza ' + c.glucose + ' mg/dl', c.crp && 'CRP ' + c.crp + ' mg/l', c.creatinine && 'Cr ' + c.creatinine + ' mg/dl', c.gfr && 'GFR ' + c.gfr + ' ml/min/1,73 m²'].filter(Boolean).join(', ') || '—'],
+        ['Próby wątrobowe', [c.ast && 'AST ' + c.ast + ' U/l', c.alt && 'ALT ' + c.alt + ' U/l', c.ggtp && 'GGTP ' + c.ggtp + ' U/l'].filter(Boolean).join(', ') || '—'],
         ['Inne badania lab.', ifFilled(c.labOther)]
       ]],
       ['Aktualne stosowane leczenie', [
@@ -140,8 +140,8 @@
       ['Opis zgłoszenia', [['', item.description || '—']]],
       ['Lekarz kierujący i zgłoszenie', [
         ['Lekarz kierujący', [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—'],
-        ['Szpital / Ośrodek', ifFilled(c.senderCentre)],
-        ['Tel. kom. lekarza', ifFilled(c.senderPhone)],
+        ['Ośrodek zgłaszający', ifFilled(c.senderCentre)],
+        ['Telefon kontaktowy', ifFilled(c.senderPhone)],
         ['Powiadomienie e-mail', ifFilled(item.recipient)],
         ['Status powiadomienia', ifFilled(item.mailStatus)]
       ]]
@@ -196,6 +196,7 @@
       ['Imię i nazwisko', [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—'],
       ['PWZ', ifFilled(item.senderPwz)],
       ['Ośrodek zgłaszający', saved ? ifFilled(c.senderCentre) : null],
+      ['Telefon kontaktowy', saved ? ifFilled(c.senderPhone) : null],
       ['Powiadomienie e-mail', ifFilled(item.recipient)],
       ['Status powiadomienia', ifFilled(item.mailStatus)]
     ]];

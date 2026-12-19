@@ -35,9 +35,9 @@
       <label>Telefon pacjenta <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
     </fieldset>
     <label>Data i godzina zgłoszenia<input id="reportDateTime" name="reportDateTime" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label>
-    <label>Masa ciała <small>(kg)</small><input id="weight" name="weight" type="number" min="0" max="400" step="any"></label>
-    <label>Wzrost <small>(cm, do obliczenia BMI)</small><input id="height" name="height" type="number" min="50" max="260" step="any"></label>
-    <label>BMI <small id="bmiHint">(kg/m² — liczone automatycznie lub wpisz ręcznie)</small><input id="bmi" name="bmi" type="number" min="0" max="120" step="0.1"></label>
+    <label>Masa ciała<span class="unit-input"><input id="weight" name="weight" type="number" min="0" max="400" step="any"><span class="unit">kg</span></span></label>
+    <label>Wzrost<span class="unit-input"><input id="height" name="height" type="number" min="50" max="260" step="any"><span class="unit">cm</span></span></label>
+    <label>BMI <small class="auto-hint">liczone samo</small><span class="unit-input"><input id="bmi" name="bmi" type="number" min="0" max="120" step="0.1"><span class="unit">kg/m²</span></span></label>
   </div>
 </div></fieldset>
 
@@ -54,11 +54,11 @@
     <div class="stack checks">
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="splątanie">Splątanie</label>
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="zimna, blada skóra, chłodne kończyny">Zimna, blada skóra, chłodne kończyny</label>
-      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="diureza <30 ml/godz.">Diureza &lt;30 ml/godz.</label>
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="diureza <30 ml/godz.">Diureza &lt;30 ml/h</label>
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="laktaty w gazometrii krwi tętniczej >2 mmol/l">Laktaty w gazometrii krwi tętniczej &gt;2 mmol/l</label>
     </div>
   </fieldset>
-  <fieldset><legend>Powrót włośniczkowy &gt;3 sek</legend>
+  <fieldset><legend>Powrót włośniczkowy &gt;3 s</legend>
     <div class="choices">
       <label><input name="capillaryRefillOver3s" type="radio" value="tak">Tak</label>
       <label><input name="capillaryRefillOver3s" type="radio" value="nie">Nie</label>
@@ -113,15 +113,15 @@
 <!-- 5. Stan kliniczny -->
 <fieldset><legend>Stan kliniczny</legend><div class="stack">
   <div class="fields three">
-    <label>Data oceny<input name="clinicalDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
-    <label>SBP <small>(mmHg)</small><input id="sbp" name="sbp" type="number" min="0" max="350" step="1"></label>
-    <label>DBP <small>(mmHg)</small><input id="dbp" name="dbp" type="number" min="0" max="250" step="1"></label>
-    <label>MAP <small id="mapHint">(mmHg — z SBP/DBP)</small><input id="map" name="map" type="number" min="0" max="300" step="1"></label>
-    <label>HR <small>(/min)</small><input name="heartRate" type="number" min="0" max="400" step="1"></label>
-    <label>Diureza godzinowa <small>(ml/h)</small><input name="hourlyDiuresis" type="number" min="0" step="any"></label>
+    <label class="wide">Data oceny<input name="clinicalDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
+    <label>SBP<span class="unit-input"><input id="sbp" name="sbp" type="number" min="0" max="350" step="1"><span class="unit">mmHg</span></span></label>
+    <label>DBP<span class="unit-input"><input id="dbp" name="dbp" type="number" min="0" max="250" step="1"><span class="unit">mmHg</span></span></label>
+    <label>MAP <small class="auto-hint">liczone samo</small><span class="unit-input"><input id="map" name="map" type="number" min="0" max="300" step="1"><span class="unit">mmHg</span></span></label>
+    <label>HR<span class="unit-input"><input name="heartRate" type="number" min="0" max="400" step="1"><span class="unit">/min</span></span></label>
+    <label>Diureza godzinowa<span class="unit-input"><input name="hourlyDiuresis" type="number" min="0" step="any"><span class="unit">ml/h</span></span></label>
   </div>
   <fieldset><legend>Rytm</legend>
-    <div class="fields checks">
+    <div class="checks inline">
       <label class="check"><input name="heartRhythm" type="checkbox" value="SR">SR</label>
       <label class="check"><input name="heartRhythm" type="checkbox" value="AF">AF</label>
       <label class="check"><input name="heartRhythm" type="checkbox" value="AFl">AFl</label>
@@ -170,31 +170,33 @@
 <!-- 6. Badania laboratoryjne -->
 <fieldset><legend>Badania laboratoryjne</legend><div class="stack">
   <label>Data badań<input name="labDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
-  <fieldset><legend>Morfologia i krzepnięcie</legend><div class="fields three">
-    <label>Hb<input name="hb" type="number" min="0" step="any"></label>
-    <label>Htk <small>(%)</small><input name="htk" type="number" min="0" max="100" step="any"></label>
-    <label>RBC<input name="rbc" type="number" min="0" step="any"></label>
-    <label>WBC<input name="wbc" type="number" min="0" step="any"></label>
-    <label>Plt<input name="plt" type="number" min="0" step="any"></label>
-    <label>APTT <small>(s)</small><input name="aptt" type="number" min="0" step="any"></label>
+  <fieldset><legend>Morfologia</legend><div class="fields three">
+    <label>Hb<span class="unit-input"><input name="hb" type="number" min="0" step="any"><span class="unit">g/dl</span></span></label>
+    <label>Htk<span class="unit-input"><input name="htk" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
+    <label>RBC<span class="unit-input"><input name="rbc" type="number" min="0" step="any"><span class="unit">mln/µl</span></span></label>
+    <label>WBC<span class="unit-input"><input name="wbc" type="number" min="0" step="any"><span class="unit">tys./µl</span></span></label>
+    <label>Plt<span class="unit-input"><input name="plt" type="number" min="0" step="any"><span class="unit">tys./µl</span></span></label>
+  </div></fieldset>
+  <fieldset><legend>Krzepnięcie</legend><div class="fields three">
+    <label>APTT<span class="unit-input"><input name="aptt" type="number" min="0" step="any"><span class="unit">s</span></span></label>
     <label>INR<input name="inr" type="number" min="0" step="any"></label>
   </div></fieldset>
   <fieldset><legend>Gazometria</legend><div class="fields three">
     <label>pH<input name="ph" type="number" min="0" max="14" step="any"></label>
-    <label>pO2 <small>(mmHg)</small><input name="po2" type="number" min="0" step="any"></label>
-    <label>pCO2 <small>(mmHg)</small><input name="pco2" type="number" min="0" step="any"></label>
-    <label>Lac <small>(mmol/l)</small><input name="lactate" type="number" min="0" step="any"></label>
-    <label>SvO2 <small>(%)</small><input name="svo2" type="number" min="0" max="100" step="any"></label>
+    <label>pO2<span class="unit-input"><input name="po2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>pCO2<span class="unit-input"><input name="pco2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>Lac<span class="unit-input"><input name="lactate" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
+    <label>SvO2<span class="unit-input"><input name="svo2" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
   </div></fieldset>
   <fieldset><legend>Biochemia</legend><div class="fields three">
-    <label>K+ <small>(mmol/l)</small><input name="potassium" type="number" min="0" step="any"></label>
-    <label>Glukoza<input name="glucose" type="number" min="0" step="any"></label>
-    <label>CRP<input name="crp" type="number" min="0" step="any"></label>
-    <label>Cr<input name="creatinine" type="number" min="0" step="any"></label>
-    <label>GFR <small>(ml/min/1,73 m²)</small><input name="gfr" type="number" min="0" step="any"></label>
-    <label>AST<input name="ast" type="number" min="0" step="any"></label>
-    <label>ALT<input name="alt" type="number" min="0" step="any"></label>
-    <label>GGTP<input name="ggtp" type="number" min="0" step="any"></label>
+    <label>Cr<span class="unit-input"><input name="creatinine" type="number" min="0" step="any"><span class="unit">mg/dl</span></span></label>
+    <label>GFR<span class="unit-input"><input name="gfr" type="number" min="0" step="any"><span class="unit">ml/min/1,73 m²</span></span></label>
+    <label>K+<span class="unit-input"><input name="potassium" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
+    <label>AST<span class="unit-input"><input name="ast" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>
+    <label>ALT<span class="unit-input"><input name="alt" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>
+    <label>GGTP<span class="unit-input"><input name="ggtp" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>
+    <label>Glukoza<span class="unit-input"><input name="glucose" type="number" min="0" step="any"><span class="unit">mg/dl</span></span></label>
+    <label>CRP<span class="unit-input"><input name="crp" type="number" min="0" step="any"><span class="unit">mg/l</span></span></label>
   </div></fieldset>
   <label>Inne badania laboratoryjne <small>(opcjonalnie)</small><input name="labOther" maxlength="500"></label>
 </div></fieldset>
@@ -216,7 +218,7 @@
     </fieldset>
   </div>
   <fieldset><legend>MCS <small>(mechaniczne wspomaganie krążenia)</small></legend>
-    <div class="fields checks">
+    <div class="checks inline">
       <label class="check"><input name="mcs" type="checkbox" value="IABP">IABP</label>
       <label class="check"><input name="mcs" type="checkbox" value="Impella">Impella</label>
       <label class="check"><input name="mcs" type="checkbox" value="ECMO">ECMO</label>
@@ -243,7 +245,7 @@
       <div class="fields pressor">
         <label>Amina<input data-pressor="name" list="aminePresets" maxlength="100" placeholder="np. NA, DBT, Adr"></label>
         <label>Stężenie<input data-pressor="concentration" maxlength="100" placeholder="std lub .../50 ml"></label>
-        <label>Przepływ <small>(ml/h)</small><input data-pressor="flow" type="number" min="0" step="any"></label>
+        <label>Przepływ<span class="unit-input"><input data-pressor="flow" type="number" min="0" step="any"><span class="unit">ml/h</span></span></label>
         <button type="button" class="secondary" data-remove hidden>Usuń</button>
       </div>
     </div>
@@ -258,7 +260,7 @@
 
   <label class="check"><input id="levosimendan" name="levosimendan" type="checkbox" value="true">Levosimendan</label>
   <fieldset id="levosimendanDetails" class="nested" hidden disabled><div class="fields">
-    <label>Przepływ <small>(ml/h)</small><input name="levosimendanFlow" type="number" min="0" step="any"></label>
+    <label>Przepływ<span class="unit-input"><input name="levosimendanFlow" type="number" min="0" step="any"><span class="unit">ml/h</span></span></label>
     <label>Data podania<input name="levosimendanDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
   </div></fieldset>
 
@@ -281,10 +283,10 @@
       <label>Zastawka TP<input name="echoPulmonary" maxlength="150"></label>
     </div>
     <div class="fields three">
-      <label>EF <small>(%)</small><input name="echoEf" type="number" min="0" max="100" step="any"></label>
-      <label>RVSP <small>(mmHg)</small><input name="echoRvsp" type="number" min="0" step="any"></label>
-      <label>TAPSE <small>(mm)</small><input name="echoTapse" type="number" min="0" step="any"></label>
-      <label>FAC <small>(%)</small><input name="echoFac" type="number" min="0" max="100" step="any"></label>
+      <label>EF<span class="unit-input"><input name="echoEf" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
+      <label>RVSP<span class="unit-input"><input name="echoRvsp" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+      <label>TAPSE<span class="unit-input"><input name="echoTapse" type="number" min="0" step="any"><span class="unit">mm</span></span></label>
+      <label>FAC<span class="unit-input"><input name="echoFac" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
       <label>LVSI<input name="echoLvsi" maxlength="80"></label>
       <label>Osierdzie<input name="echoPericardium" maxlength="200"></label>
     </div>
@@ -296,12 +298,12 @@
   <label class="check"><input id="cathNotDone" name="cathNotDone" type="checkbox" value="true">Nie wykonano</label>
   <fieldset id="cathDetails"><div class="fields three">
     <label class="wide">Data cewnikowania<input name="cathDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
-    <label>CO <small>(l/min)</small><input name="cathCo" type="number" min="0" step="any"></label>
-    <label>CI <small>(l/min/m²)</small><input name="cathCi" type="number" min="0" step="any"></label>
-    <label>PCWP <small>(mmHg)</small><input name="cathPcwp" type="number" min="0" step="any"></label>
-    <label>SV <small>(ml)</small><input name="cathSv" type="number" min="0" step="any"></label>
-    <label>mPAP <small>(mmHg)</small><input name="cathMpap" type="number" min="0" step="any"></label>
-    <label>PVR <small>(WU)</small><input name="cathPvr" type="number" min="0" step="any"></label>
+    <label>CO<span class="unit-input"><input name="cathCo" type="number" min="0" step="any"><span class="unit">l/min</span></span></label>
+    <label>CI<span class="unit-input"><input name="cathCi" type="number" min="0" step="any"><span class="unit">l/min/m²</span></span></label>
+    <label>PCWP<span class="unit-input"><input name="cathPcwp" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>SV<span class="unit-input"><input name="cathSv" type="number" min="0" step="any"><span class="unit">ml</span></span></label>
+    <label>mPAP<span class="unit-input"><input name="cathMpap" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>PVR<span class="unit-input"><input name="cathPvr" type="number" min="0" step="any"><span class="unit">WU</span></span></label>
     <label>PAPi<input name="cathPapi" type="number" min="0" step="any"></label>
   </div></fieldset>
 </div></fieldset>
@@ -312,10 +314,10 @@
   <fieldset id="coroDetails"><div class="stack">
     <label>Data koronarografii<input name="coroDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
     <fieldset><legend>% zwężenia naczyń wieńcowych</legend><div class="fields">
-      <label>Pień LTW <small>(%)</small><input name="coroLm" maxlength="80" placeholder="np. 50%"></label>
-      <label>GPZ <small>(%)</small><input name="coroLad" maxlength="80"></label>
-      <label>GO <small>(%)</small><input name="coroCx" maxlength="80"></label>
-      <label>PTW <small>(%)</small><input name="coroRca" maxlength="80"></label>
+      <label>Pień LTW<input name="coroLm" maxlength="80" placeholder="np. 70%"></label>
+      <label>GPZ<input name="coroLad" maxlength="80"></label>
+      <label>GO<input name="coroCx" maxlength="80"></label>
+      <label>PTW<input name="coroRca" maxlength="80"></label>
     </div></fieldset>
     <label>Inne (koronarografia)<input name="coroOther" maxlength="500"></label>
   </div></fieldset>
@@ -323,18 +325,22 @@
 </div></fieldset>
 
 <!-- 11. Dostępy naczyniowe -->
-<label>Wykorzystane i możliwe do wykorzystania dostępy naczyniowe<textarea name="vascularAccess" rows="3" maxlength="2000" placeholder="np. t. udowa prawa — koszulka 6F, t. udowa lewa — wolna…"></textarea></label>
+<fieldset><legend>Dostępy naczyniowe</legend>
+<label>Wykorzystane i możliwe do wykorzystania<textarea name="vascularAccess" rows="3" maxlength="2000" placeholder="np. t. udowa prawa — koszulka 6F, t. udowa lewa — wolna…"></textarea></label>
+</fieldset>
 
 <!-- 12. Opis zgłoszenia -->
-<label>Opis zgłoszenia<textarea name="description" rows="5" maxlength="4000" placeholder="Wpisz opis kliniczny i powód konsultacji Shock Team…" required></textarea></label>
+<fieldset><legend>Opis zgłoszenia</legend>
+<label>Opis kliniczny i powód konsultacji<textarea name="description" rows="5" maxlength="4000" placeholder="Wpisz opis kliniczny i powód konsultacji Shock Team…" required></textarea></label>
+</fieldset>
 
-<!-- 13. Lekarz kierujący -->
-<fieldset><legend>Lekarz kierujący</legend>
+<!-- 13. Osoba zgłaszająca -->
+<fieldset><legend>Osoba zgłaszająca</legend>
   <div class="fields">
     <label>Imię<input name="senderFirst" maxlength="100" required></label>
     <label>Nazwisko<input name="senderLast" maxlength="100" required></label>
-    <label>Szpital / Ośrodek<input name="senderCentre" maxlength="200"></label>
-    <label>Tel. kom. lekarza<input name="senderPhone" type="tel" maxlength="30"></label>
+    <label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200" required></label>
+    <label>Telefon kontaktowy<input name="senderPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+ \(\)\-]{6,30}" title="Numer telefonu: same cyfry, spacje, +, ( ) lub -" required></label>
   </div>
 </fieldset>
 
