@@ -155,6 +155,21 @@ using (var scope = app.Services.CreateScope()) {
     else if (!await db.Database.CanConnectAsync()) throw new InvalidOperationException("Cannot connect to test Azure SQL database.");
 }
 if (publicHosting) { app.UseForwardedHeaders(); app.UseHsts(); app.UseHttpsRedirection(); }
+// Portal:CanonicalHost (e.g. ikkuck.azurewebsites.net): page requests that arrive on any other address
+// (the old app's address) are sent there. API calls are not redirected, so a form opened on the old
+// address before the move still saves instead of failing.
+var canonicalHost = (app.Configuration["Portal:CanonicalHost"] ?? "").Trim().ToLowerInvariant();
+if (publicHosting && Regex.IsMatch(canonicalHost, @"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")) {
+    app.Use(async (ctx, next) => {
+        var host = ctx.Request.Host.Host.ToLowerInvariant();
+        if (host != canonicalHost && (HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method)) &&
+            !ctx.Request.Path.StartsWithSegments("/api")) {
+            ctx.Response.Redirect($"https://{canonicalHost}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: true);
+            return;
+        }
+        await next();
+    });
+}
 app.Use(async (ctx, next) => {
     // Unless public hosting is switched on, reject any remote callers, including accidental hosting.
     if (!publicHosting && ctx.Connection.RemoteIpAddress is { } ip && !System.Net.IPAddress.IsLoopback(ip)) { ctx.Response.StatusCode = 403; return; }
