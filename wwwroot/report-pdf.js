@@ -183,7 +183,7 @@
 
     const patient = ['Dane pacjenta', [
       ['Pacjent', `${item.firstName || ''} ${item.lastName || ''}`.trim() || '—'],
-      ['Telefon', ifFilled(item.phone) || '—'],
+      ['Telefon pacjenta', ifFilled(item.phone)],
       ['E-mail', ifFilled(item.email)],
       ...(saved ? [
         ['Płeć', ifFilled(c.sex) || '—'],

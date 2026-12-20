@@ -15,7 +15,6 @@
 <label class="check"><input id="unknownPatient" type="checkbox">Pacjent NN</label>
 <div class="fields"><fieldset id="patientDetails">
 <label>Inicjały pacjenta <small>(np. J.K.)</small><input name="initials" maxlength="10" required autocapitalize="characters" pattern="(?=.*\p{L})(?!.*\p{L}{3})[\p{L}.\- ]{1,10}" title="Tylko inicjały, np. J.K. (najwyżej 2 litery obok siebie; kropki, spacje lub myślnik)"></label>
-<label>Telefon <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
 <label>Data urodzenia<input name="birthDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label></fieldset>
 <fieldset><legend>Płeć</legend><div class="choices"><label><input name="sex" type="radio" value="kobieta">Kobieta</label><label><input name="sex" type="radio" value="mężczyzna">Mężczyzna</label></div></fieldset>
 <label>Data przyjęcia<input name="admissionDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>

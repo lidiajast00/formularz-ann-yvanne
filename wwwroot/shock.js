@@ -210,7 +210,7 @@ form.onsubmit=async e=>{
   for(const name of ['hypoperfusionSigns','etiology','heartRhythm','mcs'])data[name]=ticked(name);
   for(const el of dateInputs)if(el.name in data)data[el.name]=isoDate(el);
   data.pressorList=pressorList();
-  const basic=['initials','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
+  const basic=['initials','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -246,7 +246,7 @@ form.onsubmit=async e=>{
       mailStatus:result.mailStatus,
       firstName:data.unknownPatient?'Pacjent':String(data.initials||'').trim().toLocaleUpperCase('pl'),
       lastName:data.unknownPatient?'NN':'',
-      phone:data.unknownPatient?'':(data.phone||''),
+      phone:'',
       email:'',
       description:data.description,
       senderFirst:data.senderFirst,

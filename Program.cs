@@ -255,7 +255,7 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
         return Results.BadRequest(new { message = "Wpisz inicjały pacjenta (np. J.K.), nie pełne imię i nazwisko." });
     var first = unknown ? "Pacjent" : initials;
     var last = unknown ? "NN" : "";
-    var phone = unknown ? "" : input.Phone?.Trim() ?? "";
+    var phone = ""; // The patient's phone number is no longer collected; ignore it even if an old cached form sends it.
     var email = unknown ? "" : input.Email?.Trim() ?? "";
     if (first.Length is < 1 or > 100 || last.Length > 100 ||
         (phone.Length > 0 && !Regex.IsMatch(phone, @"^[+0-9 ()-]{6,25}$")) ||

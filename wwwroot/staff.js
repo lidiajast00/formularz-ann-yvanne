@@ -125,7 +125,7 @@ function shockSections(item,c){
   const patient=['Dane pacjenta',[
     ['Pacjent',patientName(item)],
     ['PESEL',ifFilled(c.pesel)],
-    ['Telefon pacjenta',item.phone||''],
+    ['Telefon pacjenta',ifFilled(item.phone)],
     ['Data i godzina zgłoszenia',showDate(c.reportDateTime)],
     ['Masa ciała',unit(c.weight,'kg')],
     ['Wzrost',unit(c.height,'cm')],
@@ -231,7 +231,7 @@ function caseSections(item){
     ['Ośrodek zgłaszający',saved?c.senderCentre:null],['Telefon kontaktowy',saved?ifFilled(c.senderPhone):null],['E-mail kontaktowy',saved?ifFilled(c.senderEmail):null],['GUID pacjenta',item.patientId],
     ['Powiadomienie dla',item.recipient||''],['Status e-mail',item.mailStatus||'']]];
   const patient=['Dane pacjenta',[
-    ['Pacjent',patientName(item)],['Telefon',item.phone],['E-mail',ifFilled(item.email)],
+    ['Pacjent',patientName(item)],['Telefon pacjenta',ifFilled(item.phone)],['E-mail',ifFilled(item.email)],
     ...(saved?[['Płeć',c.sex],['Data urodzenia',showDate(c.birthDate)],['Data przyjęcia',showDate(c.admissionDate)]]:[])]];
   const description=['Opis zgłoszenia',[['',item.description]]];
   if(!saved)return [patient,description,sender,['Dane kliniczne',[['','Brak danych klinicznych w tym zgłoszeniu.']]]];

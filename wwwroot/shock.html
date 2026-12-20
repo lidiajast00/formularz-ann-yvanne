@@ -30,7 +30,6 @@
   <div class="fields">
     <fieldset id="patientDetails">
       <label>Inicjały pacjenta <small>(np. J.K.)</small><input name="initials" maxlength="10" required autocapitalize="characters" pattern="(?=.*\p{L})(?!.*\p{L}{3})[\p{L}.\- ]{1,10}" title="Tylko inicjały, np. J.K. (najwyżej 2 litery obok siebie; kropki, spacje lub myślnik)"></label>
-      <label>Telefon pacjenta <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
     </fieldset>
     <label>Data i godzina zgłoszenia<input id="reportDateTime" name="reportDateTime" data-date="time" inputmode="numeric" maxlength="16" placeholder="dd/mm/yyyy gg:mm"></label>
     <label>Masa ciała<span class="unit-input"><input id="weight" name="weight" type="number" min="0" max="400" step="any"><span class="unit">kg</span></span></label>
