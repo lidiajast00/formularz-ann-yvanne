@@ -155,16 +155,10 @@ byId('reportDateTime').value=nowDateTimeDisplay();
 syncClinical();
 
 
-const MAX_FILES=5,MAX_FILE_BYTES=10*1024*1024,MAX_TOTAL_BYTES=20*1024*1024;
-const ALLOWED_EXTS=new Set(['.pdf','.jpg','.jpeg','.png','.webp','.heic','.doc','.docx','.xls','.xlsx','.txt','.csv','.rtf','.dcm','.dicom','.zip']);
 function formatBytes(b){
   if(b<1024)return b+' B';
   if(b<1024*1024)return (b/1024).toFixed(1).replace('.',',')+' KB';
   return (b/(1024*1024)).toFixed(2).replace('.',',')+' MB';
-}
-function fileExt(name){
-  const idx=String(name||'').lastIndexOf('.');
-  return idx>=0?name.slice(idx).toLowerCase():'';
 }
 function renderAttachmentList(){
   const list=byId('attachment-list');
@@ -188,26 +182,15 @@ function renderAttachmentList(){
     list.append(li);
   });
 }
-byId('attachments').addEventListener('change',e=>{
-  const errEl=byId('attachment-error');
-  errEl.textContent='';
-  const incoming=Array.from(e.target.files||[]);
-  e.target.value='';
+byId('attachments').addEventListener('change',async e=>{
+  const input=e.target,errEl=byId('attachment-error'),btn=byId('submit');
+  const incoming=Array.from(input.files||[]);
   if(!incoming.length)return;
-  const errors=[];
-  let total=selectedFiles.reduce((acc,f)=>acc+f.size,0);
-  for(const f of incoming){
-    if(selectedFiles.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))continue;
-    if(selectedFiles.length>=MAX_FILES){errors.push(`Możesz dodać maksymalnie ${MAX_FILES} plików.`);break;}
-    if(f.size<=0){errors.push(`Plik „${f.name}” jest pusty.`);continue;}
-    if(f.size>MAX_FILE_BYTES){errors.push(`Plik „${f.name}” przekracza limit 10 MB.`);continue;}
-    if(!ALLOWED_EXTS.has(fileExt(f.name))){errors.push(`Nieobsługiwany typ pliku: „${f.name}”.`);continue;}
-    if(total+f.size>MAX_TOTAL_BYTES){errors.push('Łączny rozmiar załączników nie może przekraczać 20 MB.');break;}
-    selectedFiles.push(f);
-    total+=f.size;
-  }
-  if(errors.length)errEl.textContent=errors.join(' ');
-  renderAttachmentList();
+  errEl.classList.remove('error');errEl.textContent='Przygotowuję załączniki…';input.disabled=true;btn.disabled=true;
+  try{
+    const {files,errors}=await Attach.add(incoming,selectedFiles);
+    selectedFiles=files;errEl.textContent=errors.join(' ');errEl.classList.toggle('error',errors.length>0);
+  }finally{input.value='';input.disabled=false;btn.disabled=false;renderAttachmentList();}
 });
 
 form.onsubmit=async e=>{
@@ -244,7 +227,7 @@ form.onsubmit=async e=>{
       const fd=new FormData();
       fd.append('payload',JSON.stringify(data));
       for(const f of selectedFiles)fd.append('files',f,f.name);
-      res=await fetch('/api/submissions',{method:'POST',headers:{'X-CSRF-TOKEN':token},body:fd});
+      res=await Attach.upload(fd,token,p=>message('Wysyłam zgłoszenie z załącznikami… '+p+'%'));
     }else{
       res=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify(data)});
     }

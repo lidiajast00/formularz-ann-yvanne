@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/public.js"></script></head>
+<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/attachments.js"></script><script defer src="/public.js"></script></head>
 <body><header class="top"><div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a><div class="brand-credit">Stronę wykonała Anna Iwanowska</div></div><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT / Shock UCK</a></div></header>
 <main class="public-layout">
 <nav class="form-switcher" aria-label="Wybór formularza zgłoszeniowego">
@@ -149,7 +149,7 @@
 <div class="fields"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200" required></label><label>Telefon kontaktowy<input name="senderPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+ \(\)\-]{6,30}" title="Numer telefonu: same cyfry, spacje, +, ( ) lub -" required></label><label>E-mail kontaktowy <small>(opcjonalnie — wyślemy potwierdzenie zgłoszenia)</small><input name="senderEmail" type="email" maxlength="200" autocomplete="email"></label></div></fieldset>
 <fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
 <div class="attachment-picker">
-<input id="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
+<input id="attachments" type="file" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
 <small class="quiet">Możesz dodać do 5 plików (PDF, JPG, PNG, DOCX, XLSX, DICOM, ZIP; maks. 10 MB na plik, łącznie 20 MB).</small>
 <p id="attachment-error" class="message error" role="alert"></p>
 <ul id="attachment-list" class="attachment-list" hidden></ul>

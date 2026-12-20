@@ -3,7 +3,7 @@
 <title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie Shock Team (Wstrząs kardiogenny)</title>
 <link rel="stylesheet" href="/styles.css">
 <script defer src="/report-pdf.js"></script>
-<script defer src="/shock.js"></script>
+<script defer src="/attachments.js"></script><script defer src="/shock.js"></script>
 </head>
 <body class="theme-shock">
 <header class="top">
@@ -348,7 +348,7 @@
 <!-- 14. Załączniki -->
 <fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
 <div class="attachment-picker">
-  <input id="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
+  <input id="attachments" type="file" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
   <small class="quiet">Możesz dodać do 5 plików (PDF, JPG, PNG, DOCX, XLSX, DICOM, ZIP; maks. 10 MB na plik, łącznie 20 MB).</small>
   <p id="attachment-error" class="message error" role="alert"></p>
   <ul id="attachment-list" class="attachment-list" hidden></ul>
