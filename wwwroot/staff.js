@@ -190,14 +190,14 @@ function shockSections(item,c){
     ]],
     ['Echokardiografia',c.echoNotDone?[['Badanie','nie wykonano']]:[
       ['Data badania',showDate(c.echoDate)],
-      ['LK / PK',[c.echoLk&&'LK: '+c.echoLk,c.echoPk&&'PK: '+c.echoPk].filter(Boolean).join(' | ')],
-      ['PP / LP',[c.echoPp&&'PP: '+c.echoPp,c.echoLp&&'LP: '+c.echoLp].filter(Boolean).join(' | ')],
+      ['Lewa komora',ifFilled(c.echoLk)],['Prawa komora',ifFilled(c.echoPk)],
+      ['Prawy przedsionek',ifFilled(c.echoPp)],['Lewy przedsionek',ifFilled(c.echoLp)],
       ['Zastawka mitralna',ifFilled(c.echoMitral)],
       ['Zastawka aortalna',ifFilled(c.echoAortic)],
       ['Zastawka trójdzielna',ifFilled(c.echoTricuspid)],
-      ['Zastawka TP',ifFilled(c.echoPulmonary)],
-      ['EF / FAC',[c.echoEf&&'EF '+c.echoEf+'%',c.echoFac&&'FAC '+c.echoFac+'%'].filter(Boolean).join(' • ')],
-      ['RVSP / TAPSE',[c.echoRvsp&&'RVSP '+c.echoRvsp+' mmHg',c.echoTapse&&'TAPSE '+c.echoTapse+' mm'].filter(Boolean).join(' • ')],
+      ['Zastawka tętnicy płucnej',ifFilled(c.echoPulmonary)],
+      ['Frakcja wyrzutowa lewej komory (EF)',ifFilled(unit(c.echoEf,'%'))],['Frakcjonalna zmiana powierzchni prawej komory (FAC)',ifFilled(unit(c.echoFac,'%'))],
+      ['Skurczowe ciśnienie w prawej komorze (RVSP)',ifFilled(unit(c.echoRvsp,'mmHg'))],['Skurczowe przemieszczenie pierścienia trójdzielnego (TAPSE)',ifFilled(unit(c.echoTapse,'mm'))],
       ['LVSI',ifFilled(c.echoLvsi)],
       ['Osierdzie',ifFilled(c.echoPericardium)]
     ]],
@@ -210,10 +210,10 @@ function shockSections(item,c){
     ['Koronarografia i AngioTK',[
       ...(c.coroNotDone?[['Koronarografia','nie wykonano']]:[
         ['Data koronarografii',showDate(c.coroDate)],
-        ['Pień LTW',ifFilled(c.coroLm)],
-        ['GPZ',ifFilled(c.coroLad)],
-        ['GO',ifFilled(c.coroCx)],
-        ['PTW',ifFilled(c.coroRca)],
+        ['Pień lewej tętnicy wieńcowej',ifFilled(c.coroLm)],
+        ['Gałąź przednia zstępująca',ifFilled(c.coroLad)],
+        ['Gałąź okalająca',ifFilled(c.coroCx)],
+        ['Prawa tętnica wieńcowa',ifFilled(c.coroRca)],
         ['Inne (koronarografia)',ifFilled(c.coroOther)]
       ]),
       ['AngioTK',ifFilled(c.angioCt)]
@@ -241,8 +241,8 @@ function caseSections(item){
     ['AngioCT',c.ctNotDone?[['Badanie','nie wykonano']]:[
       ['Data rozpoznania',showDate(c.ctDate)],['Zator jeździec',c.saddleEmbolus?'tak':'nie zaznaczono'],['RPA',listed(c.rpa)],['LPA',listed(c.lpa)]]],
     ['Echokardiografia',c.echoNotDone?[['Badanie','nie wykonano']]:[
-      ['Data badania',showDate(c.echoDate)],['RV/LV >1',c.rvLvOver1],['Objaw McConnella',c.mcConnell],['D-shape LK',c.dShape],
-      ['RVID',unit(c.rvid,'mm')],['TAPSE',unit(c.tapse,'mm')],['AccT',unit(c.acct,'ms')],['LVEF',unit(c.lvef,'%')]]],
+      ['Data badania',showDate(c.echoDate)],['Stosunek prawej do lewej komory (RV/LV) >1',c.rvLvOver1],['Objaw McConnella',c.mcConnell],['D-shape lewej komory',c.dShape],
+      ['Wymiar prawej komory (RVID)',unit(c.rvid,'mm')],['Skurczowe przemieszczenie pierścienia trójdzielnego (TAPSE)',unit(c.tapse,'mm')],['Czas akceleracji w tętnicy płucnej (AccT)',unit(c.acct,'ms')],['Frakcja wyrzutowa lewej komory (LVEF)',unit(c.lvef,'%')]]],
     ['Stan kliniczny',[
       ['Hipotensja',c.hypotension],['Aminy presyjne',c.pressors],
       ...(c.pressorList||[]).map((a,i)=>['Amina '+(i+1),[a.name||'bez nazwy',a.concentration&&'stężenie '+a.concentration,a.flow&&'przepływ '+a.flow+' ml/h'].filter(Boolean).join(', ')]),

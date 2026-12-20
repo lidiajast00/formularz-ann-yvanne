@@ -382,3 +382,5 @@ body.theme-shock .scai-table tbody tr:hover{background:#faf2f4}
 
 /* Chemical formulas in labels (pO2, K+, HCO3-): keep line height steady */
 sub,sup{font-size:.72em;line-height:0}
+/* Rows whose labels wrap to different heights (long echo names): line the inputs up at the bottom */
+.fields.bottom{align-items:end}

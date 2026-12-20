@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT (Zatorowość płucna)</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/attachments.js"></script><script defer src="/public.js"></script></head>
-<body><header class="top"><div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a><div class="brand-credit">Stronę wykonała Anna Iwanowska</div></div><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT / Shock UCK</a></div></header>
+<body><header class="top"><div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a></div><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT / Shock UCK</a></div></header>
 <main class="public-layout">
 <nav class="form-switcher" aria-label="Wybór formularza zgłoszeniowego">
 <a class="switch-tab switch-pert active" href="/" aria-current="page">PERT <span>Zatorowość płucna</span></a>
@@ -41,15 +41,15 @@
 </div></fieldset>
 <fieldset><legend>Echokardiografia</legend><div class="stack">
 <label class="check"><input id="echoNotDone" name="echoNotDone" type="checkbox" value="true">Nie wykonano</label>
-<fieldset id="echoDetails"><div class="fields">
+<fieldset id="echoDetails"><div class="fields bottom">
 <label>Data badania<input name="echoDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
-<fieldset><legend>RV/LV &gt;1</legend><div class="choices"><label><input name="rvLvOver1" type="radio" value="tak">Tak</label><label><input name="rvLvOver1" type="radio" value="nie">Nie</label></div></fieldset>
+<fieldset><legend>Stosunek prawej do lewej komory (RV/LV) &gt;1</legend><div class="choices"><label><input name="rvLvOver1" type="radio" value="tak">Tak</label><label><input name="rvLvOver1" type="radio" value="nie">Nie</label></div></fieldset>
 <fieldset><legend>Objaw McConnella</legend><div class="choices"><label><input name="mcConnell" type="radio" value="tak">Tak</label><label><input name="mcConnell" type="radio" value="nie">Nie</label></div></fieldset>
-<fieldset><legend>D-shape LK</legend><div class="choices"><label><input name="dShape" type="radio" value="tak">Tak</label><label><input name="dShape" type="radio" value="nie">Nie</label></div></fieldset>
-<label>RVID <small>(mm)</small><input name="rvid" type="number" min="0" step="any"></label>
-<label>TAPSE <small>(mm)</small><input name="tapse" type="number" min="0" step="any"></label>
-<label>AccT <small>(ms)</small><input name="acct" type="number" min="0" step="any"></label>
-<label>LVEF <small>(%)</small><input name="lvef" type="number" min="0" max="100" step="any"></label>
+<fieldset><legend>D-shape lewej komory</legend><div class="choices"><label><input name="dShape" type="radio" value="tak">Tak</label><label><input name="dShape" type="radio" value="nie">Nie</label></div></fieldset>
+<label>Wymiar prawej komory (RVID) <small>(mm)</small><input name="rvid" type="number" min="0" step="any"></label>
+<label>Skurczowe przemieszczenie pierścienia trójdzielnego (TAPSE) <small>(mm)</small><input name="tapse" type="number" min="0" step="any"></label>
+<label>Czas akceleracji w tętnicy płucnej (AccT) <small>(ms)</small><input name="acct" type="number" min="0" step="any"></label>
+<label>Frakcja wyrzutowa lewej komory (LVEF) <small>(%)</small><input name="lvef" type="number" min="0" max="100" step="any"></label>
 </div></fieldset>
 </div></fieldset>
 <fieldset><legend>Stan kliniczny</legend><div class="fields">
@@ -177,5 +177,5 @@
 <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
 <button id="again" hidden>Nowe zgłoszenie</button>
 </main>
-<footer>I Klinika Kardiologii UCK Gdańsk &bull; Stronę wykonała Anna Iwanowska</footer>
+<footer>I Klinika Kardiologii UCK Gdańsk</footer>
 </body></html>

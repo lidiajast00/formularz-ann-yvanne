@@ -7,7 +7,7 @@
 </head>
 <body class="theme-shock">
 <header class="top">
-  <div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a><div class="brand-credit">Stronę wykonała Anna Iwanowska</div></div>
+  <div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a></div>
   <div class="nav">
     <a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a>
     <a href="/staff.html" class="link panel-link">PERT / Shock UCK</a>
@@ -265,20 +265,20 @@
   <fieldset id="echoDetails"><div class="stack">
     <label>Data badania<input name="echoDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
     <div class="fields">
-      <label>LK<input name="echoLk" maxlength="150"></label>
+      <label>Lewa komora<input name="echoLk" maxlength="150"></label>
       <label>Zastawka mitralna<input name="echoMitral" maxlength="150"></label>
-      <label>PK<input name="echoPk" maxlength="150"></label>
+      <label>Prawa komora<input name="echoPk" maxlength="150"></label>
       <label>Zastawka aortalna<input name="echoAortic" maxlength="150"></label>
-      <label>PP<input name="echoPp" maxlength="150"></label>
+      <label>Prawy przedsionek<input name="echoPp" maxlength="150"></label>
       <label>Zastawka trójdzielna<input name="echoTricuspid" maxlength="150"></label>
-      <label>LP<input name="echoLp" maxlength="150"></label>
-      <label>Zastawka TP<input name="echoPulmonary" maxlength="150"></label>
+      <label>Lewy przedsionek<input name="echoLp" maxlength="150"></label>
+      <label>Zastawka tętnicy płucnej<input name="echoPulmonary" maxlength="150"></label>
     </div>
-    <div class="fields three">
-      <label>EF<span class="unit-input"><input name="echoEf" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
-      <label>RVSP<span class="unit-input"><input name="echoRvsp" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
-      <label>TAPSE<span class="unit-input"><input name="echoTapse" type="number" min="0" step="any"><span class="unit">mm</span></span></label>
-      <label>FAC<span class="unit-input"><input name="echoFac" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
+    <div class="fields three bottom">
+      <label>Frakcja wyrzutowa lewej komory (EF)<span class="unit-input"><input name="echoEf" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
+      <label>Skurczowe ciśnienie w prawej komorze (RVSP)<span class="unit-input"><input name="echoRvsp" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+      <label>Skurczowe przemieszczenie pierścienia trójdzielnego (TAPSE)<span class="unit-input"><input name="echoTapse" type="number" min="0" step="any"><span class="unit">mm</span></span></label>
+      <label>Frakcjonalna zmiana powierzchni prawej komory (FAC)<span class="unit-input"><input name="echoFac" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
       <label>LVSI<input name="echoLvsi" maxlength="80"></label>
       <label>Osierdzie<input name="echoPericardium" maxlength="200"></label>
     </div>
@@ -306,10 +306,10 @@
   <fieldset id="coroDetails"><div class="stack">
     <label>Data koronarografii<input name="coroDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label>
     <fieldset><legend>% zwężenia naczyń wieńcowych</legend><div class="fields">
-      <label>Pień LTW<input name="coroLm" maxlength="80" placeholder="np. 70%"></label>
-      <label>GPZ<input name="coroLad" maxlength="80"></label>
-      <label>GO<input name="coroCx" maxlength="80"></label>
-      <label>PTW<input name="coroRca" maxlength="80"></label>
+      <label>Pień lewej tętnicy wieńcowej<input name="coroLm" maxlength="80" placeholder="np. 70%"></label>
+      <label>Gałąź przednia zstępująca<input name="coroLad" maxlength="80"></label>
+      <label>Gałąź okalająca<input name="coroCx" maxlength="80"></label>
+      <label>Prawa tętnica wieńcowa<input name="coroRca" maxlength="80"></label>
     </div></fieldset>
     <label>Inne (koronarografia)<input name="coroOther" maxlength="500"></label>
   </div></fieldset>
@@ -374,5 +374,5 @@
 <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
 <button id="again" hidden>Nowe zgłoszenie</button>
 </main>
-<footer>I Klinika Kardiologii UCK Gdańsk &bull; Stronę wykonała Anna Iwanowska</footer>
+<footer>I Klinika Kardiologii UCK Gdańsk</footer>
 </body></html>
