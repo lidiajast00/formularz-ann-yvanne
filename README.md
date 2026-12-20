@@ -40,4 +40,21 @@ Włącz logowanie Microsoft (Settings > Authentication):
 
 Aplikacja ufa danym logowania tylko wtedy, gdy App Service authentication jest włączone (WEBSITE_AUTH_ENABLED). Jeśli je wyłączysz, panel personelu jest zamknięty dla wszystkich. Hasło Portal__DemoPassword działa tylko na własnym komputerze.
 
+### Powiadomienie e-mail o nowym zgłoszeniu
+Po zapisaniu każdego zgłoszenia aplikacja wysyła personelowi krótką wiadomość, bez danych osobowych:
+„Nowe zgłoszenie ID-000020 wpłynęło o 12:05 (20/12/2026) z ośrodka: …”. Godzina jest czasu polskiego.
+Adresaci są w ukrytej kopii (nie widzą siebie nawzajem). Wysyłka idzie w tle: zgłaszający nie czeka,
+a nieudana wysyłka nie blokuje zapisu (ślad w logu aplikacji).
+
+Ustaw w App Service (Settings > Environment variables):
+
+- Mail__Host = smtp.gmail.com
+- Mail__Port = 587
+- Mail__From = perttestowy@gmail.com
+- Mail__User = perttestowy@gmail.com
+- Mail__Password = **hasło aplikacji** Google (16 znaków, z https://myaccount.google.com/apppasswords; wymaga weryfikacji dwuetapowej). Zwykłe hasło konta Gmail nie działa przez SMTP.
+- Mail__NotifyTo = adresy odbiorców, oddzielone przecinkami, np. `ann1201dc@gmail.com, jan@szpital.pl`. Zmiana listy nie wymaga zmiany kodu.
+
+Bez Mail__NotifyTo albo bez hasła powiadomienia są wyłączone. Nie zapisuj hasła w plikach ani w repozytorium.
+
 Włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Tylko dane fikcyjne.

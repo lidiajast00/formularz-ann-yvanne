@@ -345,6 +345,11 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
         }
         throw;
     }
+    // Staff alert (number, time, hospital only). Sent in the background so the reporter does not wait for SMTP.
+    if (Notification.StaffAlertReady(app.Configuration)) {
+        var (alertNumber, alertTime) = (s.Number, s.CreatedUtc);
+        _ = Task.Run(() => Notification.SendStaffAlertAsync(app.Configuration, app.Logger, alertNumber, alertTime, senderCentre));
+    }
     if (input.Notify) {
         s.MailStatus = await Notification.SendAsync(app.Configuration, target!, s);
         try { await db.SaveChangesAsync(); }
