@@ -30,11 +30,16 @@ static class Notification
         try { zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw"); } catch (Exception) { zone = TimeZoneInfo.Utc; }
         return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(createdUtc, DateTimeKind.Utc), zone);
     }
+    const string AutoNote = "Wiadomość wysłana automatycznie — nie odpowiadaj na nią.";
     static string Plain(string text) { var t = new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim(); return t.Length == 0 ? "—" : t; }
     public static string StaffAlertBody(string number, DateTime createdUtc, string centre, string team)
     {
         var local = PolishTime(createdUtc);
-        return $"Nowe zgłoszenie {team} {number} wpłynęło o {local:HH:mm} ({local:dd/MM/yyyy}) z ośrodka: {Plain(centre)}.";
+        return string.Join("\r\n", new[]{
+            $"Nowe zgłoszenie {team} {number} wpłynęło o {local:HH:mm} ({local:dd/MM/yyyy}) z ośrodka: {Plain(centre)}.",
+            "",
+            AutoNote
+        });
     }
     // Confirmation for the reporter: no patient data and never the lookup password.
     public static string ConfirmationBody(string number, DateTime createdUtc, string centre, string team, Guid patientId, string statusUrl)
@@ -48,8 +53,37 @@ static class Notification
             $"GUID pacjenta: {patientId:D}",
             "Hasło ustawione w formularzu nie jest wysyłane e-mailem.",
             "",
-            "Wiadomość wysłana automatycznie — nie odpowiadaj na nią."
+            AutoNote
         });
+    }
+    // Statuses that send the reporter an email (the user chose: W trakcie and Obsłużone; not Nowe, not Archiwalne).
+    public static readonly string[] ReporterStatuses = { "W trakcie", "Obsłużone" };
+    public static string StatusChangeBody(string number, string team, string status, DateTime changedUtc, bool replyWaiting, Guid patientId, string statusUrl)
+    {
+        var local = PolishTime(changedUtc);
+        return string.Join("\r\n", new[]{
+            $"Status zgłoszenia {team} {number} zmienił się na: {status} ({local:HH:mm}, {local:dd/MM/yyyy}).",
+            "",
+            replyWaiting ? "Zespół wpisał odpowiedź — przeczytasz ją na stronie „Sprawdź status konsultacji”:"
+                         : "Szczegóły sprawdzisz na stronie „Sprawdź status konsultacji”:",
+            statusUrl,
+            $"GUID pacjenta: {patientId:D}",
+            "Do odczytu potrzebne jest też hasło ustawione w formularzu.",
+            "",
+            AutoNote
+        });
+    }
+    public static async Task SendStatusChangeAsync(IConfiguration cfg, ILogger log, string to, string number, string team, string status, DateTime changedUtc, bool replyWaiting, Guid patientId, string statusUrl)
+    {
+        if (!MailReady(cfg) || !Valid(to)) return;
+        try {
+            using var mail=new MailMessage(cfg["Mail:From"]!, to, $"Zgłoszenie {team} {number}: {status}",
+                StatusChangeBody(number, team, status, changedUtc, replyWaiting, patientId, statusUrl)){
+                IsBodyHtml=false,BodyEncoding=System.Text.Encoding.UTF8,SubjectEncoding=System.Text.Encoding.UTF8
+            };
+            await SendOneAsync(cfg, mail);
+            log.LogInformation("Status email sent for {Number}", number);
+        } catch (Exception e) { log.LogWarning("Status email for {Number} not sent: {Error}", number, e.GetType().Name); }
     }
     static async Task SendOneAsync(IConfiguration cfg, MailMessage mail)
     {

@@ -609,12 +609,14 @@ app.MapPatch("/api/staff/submissions/{id:guid}", async (Guid id, StatusInput inp
     if (!await antiforgery.IsRequestValidAsync(ctx) || !statuses.Contains(input.Status)) return Results.BadRequest();
     var s = await db.Submissions.SingleOrDefaultAsync(x => x.Id == id);
     if (s is null) return Results.NotFound();
+    var oldStatus = s.Status;
     s.Status = input.Status!;
     try { await db.SaveChangesAsync(); }
     catch (DbUpdateException e) {
         app.Logger.LogError(e, "Status update rejected by the database.");
         return Results.Json(new { message = "Baza danych odrzuciła ten status. Uruchom skrypt sql/02-fix-status.sql." }, statusCode: 409);
     }
+    NotifyReporterOfStatus(s, oldStatus, ctx);
     return Results.Ok(s);
 }).RequireAuthorization("AdminOnly");
 
@@ -635,6 +637,7 @@ app.MapPut("/api/staff/submissions/{id:guid}/consultation", async (Guid id, Cons
     var authorName = ctx.User.FindFirst("display_name")?.Value ?? authorEmail;
     s.ConsultationAuthorName = string.IsNullOrEmpty(text) ? null : Shorten(authorName, 200);
     s.ConsultationAuthorEmail = string.IsNullOrEmpty(text) || authorEmail is null or "demo-staff" ? null : Shorten(authorEmail, 200);
+    var previousStatus = s.Status;
     if (!string.IsNullOrEmpty(input.Status))
         s.Status = input.Status;
 
@@ -645,8 +648,26 @@ app.MapPut("/api/staff/submissions/{id:guid}/consultation", async (Guid id, Cons
         app.Logger.LogError(e, "Failed to save consultation response.");
         return Results.Json(new { message = "Nie udało się zapisać odpowiedzi w bazie danych." }, statusCode: 500);
     }
+    NotifyReporterOfStatus(s, previousStatus, ctx);
     return Results.Ok(new { s.Id, s.Status, s.ConsultationResponse, s.ConsultationUpdatedUtc, s.ConsultationAuthorName, s.ConsultationAuthorEmail });
 }).RequireAuthorization("AdminOnly");
+
+// Email to the reporter ("E-mail kontaktowy") when the status changes to W trakcie or Obsłużone.
+// No patient data and no reply text: only number, team, new status, whether a reply is waiting, and the status page link.
+void NotifyReporterOfStatus(Submission s, string oldStatus, HttpContext ctx)
+{
+    if (s.Status == oldStatus || !Notification.ReporterStatuses.Contains(s.Status) || !Notification.MailReady(app.Configuration)) return;
+    string email = "", team = "PERT";
+    try {
+        var c = string.IsNullOrWhiteSpace(s.ClinicalData) ? null : JsonNode.Parse(s.ClinicalData) as JsonObject;
+        if (c?["senderEmail"] is JsonValue e && e.TryGetValue<string>(out var v)) email = v.Trim();
+        if (c?["formType"] is JsonValue f && f.TryGetValue<string>(out var t) && t == "SHOCK") team = "Shock Team";
+    } catch (JsonException) { return; }
+    if (!Notification.Valid(email)) return;
+    var (number, status, pid, reply) = (s.Number, s.Status, s.PatientId, !string.IsNullOrEmpty(s.ConsultationResponse));
+    var statusUrl = $"{ctx.Request.Scheme}://{ctx.Request.Host}/intranet.html";
+    _ = Task.Run(() => Notification.SendStatusChangeAsync(app.Configuration, app.Logger, email, number, team, status, DateTime.UtcNow, reply, pid, statusUrl));
+}
 
 if (!publicHosting) app.Run("http://127.0.0.1:5080");
 else if (builder.Configuration["PORT"] is { Length: > 0 } port) app.Run($"http://*:{port}");

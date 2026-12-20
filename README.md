@@ -58,6 +58,10 @@ Ustaw w App Service (Settings > Environment variables):
 Jeśli zgłaszający wpisze opcjonalny „E-mail kontaktowy”, dostaje potwierdzenie: numer, PERT/Shock Team,
 godzinę, ośrodek, link do „Sprawdź status konsultacji” i GUID pacjenta. Bez danych pacjenta i bez hasła.
 
+Gdy personel zmieni status na „W trakcie” albo „Obsłużone”, zgłaszający (jeśli podał e-mail) dostaje
+wiadomość: numer, PERT/Shock Team, nowy status i godzinę, link do „Sprawdź status konsultacji” oraz
+informację, czy czeka odpowiedź zespołu. Bez treści odpowiedzi. „Nowe” i „Archiwalne” nie wysyłają nic.
+
 Bez Mail__NotifyTo personel nie dostaje powiadomień (potwierdzenia nadal działają). Bez hasła poczta jest wyłączona. Nie zapisuj hasła w plikach ani w repozytorium.
 
 Włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Tylko dane fikcyjne.

@@ -30,9 +30,54 @@ function formatBytes(b){
   if(b<1024*1024)return (b/1024).toFixed(1).replace('.',',')+' KB';
   return (b/(1024*1024)).toFixed(2).replace('.',',')+' MB';
 }
+// Images the browser can show (HEIC is left as download only: most browsers cannot display it).
+const VIEWABLE_TYPES=['image/png','image/jpeg','image/webp'];
+function isViewable(a){return VIEWABLE_TYPES.includes(String(a.contentType||'').toLowerCase());}
+function attachmentUrl(item,a){return `/api/submissions/${encodeURIComponent(item.patientId)}/attachments/${encodeURIComponent(a.id)}`;}
+// Full-screen image viewer: native <dialog> (Esc closes, focus stays inside), arrows switch images, click zooms.
+const viewer={dialog:null,images:[],index:0};
+function buildViewer(){
+  const d=document.createElement('dialog');d.className='image-viewer';d.setAttribute('aria-label','Podgląd załącznika');
+  d.innerHTML='<div class="viewer-bar"><span class="viewer-title"></span><span class="viewer-count"></span>'+
+    '<button type="button" class="secondary viewer-zoom">Rzeczywisty rozmiar</button>'+
+    '<a class="link intranet-link viewer-download">Pobierz</a>'+
+    '<button type="button" class="secondary viewer-close" aria-label="Zamknij podgląd">✕</button></div>'+
+    '<div class="viewer-stage"><button type="button" class="viewer-nav viewer-prev" aria-label="Poprzedni obraz">‹</button>'+
+    '<div class="viewer-frame"><img alt=""></div>'+
+    '<button type="button" class="viewer-nav viewer-next" aria-label="Następny obraz">›</button></div>'+
+    '<p class="viewer-error" role="alert" hidden>Nie udało się wyświetlić obrazu. Pobierz plik, aby go otworzyć.</p>';
+  const img=d.querySelector('img'),frame=d.querySelector('.viewer-frame');
+  const zoom=()=>{const on=!frame.classList.contains('zoomed');frame.classList.toggle('zoomed',on);d.querySelector('.viewer-zoom').textContent=on?'Dopasuj do ekranu':'Rzeczywisty rozmiar';};
+  img.onclick=zoom;d.querySelector('.viewer-zoom').onclick=zoom;
+  img.onerror=()=>{d.querySelector('.viewer-error').hidden=false;img.hidden=true;};
+  img.onload=()=>{d.querySelector('.viewer-error').hidden=true;img.hidden=false;};
+  d.querySelector('.viewer-close').onclick=()=>d.close();
+  d.querySelector('.viewer-prev').onclick=()=>showImage(viewer.index-1);
+  d.querySelector('.viewer-next').onclick=()=>showImage(viewer.index+1);
+  d.addEventListener('click',e=>{if(e.target===d||e.target.classList.contains('viewer-stage'))d.close();});
+  d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')showImage(viewer.index-1);if(e.key==='ArrowRight')showImage(viewer.index+1);});
+  d.addEventListener('close',()=>{img.removeAttribute('src');});
+  document.body.append(d);return d;
+}
+function showImage(i){
+  const n=viewer.images.length;if(!n)return;
+  viewer.index=(i+n)%n;const {url,name}=viewer.images[viewer.index],d=viewer.dialog;
+  const frame=d.querySelector('.viewer-frame');frame.classList.remove('zoomed');frame.scrollTop=frame.scrollLeft=0;
+  d.querySelector('.viewer-zoom').textContent='Rzeczywisty rozmiar';
+  const img=d.querySelector('img');img.alt=name;img.src=url;
+  d.querySelector('.viewer-title').textContent=name;
+  d.querySelector('.viewer-count').textContent=n>1?`${viewer.index+1} / ${n}`:'';
+  const dl=d.querySelector('.viewer-download');dl.href=url;dl.setAttribute('download',name);
+  for(const b of d.querySelectorAll('.viewer-nav'))b.hidden=n<2;
+}
+function openViewer(images,index){
+  viewer.dialog=viewer.dialog||buildViewer();viewer.images=images;
+  showImage(index);if(!viewer.dialog.open)viewer.dialog.showModal();
+}
 function attachmentsBox(item){
   const atts=attachmentsOf(item);
   if(!atts.length)return null;
+  const images=atts.filter(isViewable).map(a=>({url:attachmentUrl(item,a),name:a.fileName||'obraz'}));
   const sec=document.createElement('section');
   sec.className='attachments-box';
   const h=document.createElement('h2');
@@ -45,10 +90,22 @@ function attachmentsBox(item){
     name.textContent=a.sizeBytes?`${a.fileName} (${formatBytes(a.sizeBytes)})`:a.fileName;
     const dl=document.createElement('a');
     dl.className='link intranet-link att-dl-link';
-    dl.href=`/api/submissions/${encodeURIComponent(item.patientId)}/attachments/${encodeURIComponent(a.id)}`;
+    dl.href=attachmentUrl(item,a);
     dl.setAttribute('download',a.fileName||'zalacznik');
     dl.textContent='Pobierz';
-    li.append(name,dl);
+    if(isViewable(a)){
+      // Thumbnail loads only when the details row is opened (lazy loading skips hidden rows).
+      const at=images.findIndex(x=>x.url===attachmentUrl(item,a));
+      const thumb=document.createElement('button');thumb.type='button';thumb.className='att-thumb';
+      thumb.setAttribute('aria-label','Podgląd: '+(a.fileName||'obraz'));
+      const ti=document.createElement('img');ti.loading='lazy';ti.alt='';ti.src=attachmentUrl(item,a);
+      ti.onerror=()=>thumb.classList.add('broken');
+      thumb.append(ti);thumb.onclick=()=>openViewer(images,at);
+      const view=document.createElement('button');view.type='button';view.className='secondary att-view';
+      view.textContent='Podgląd';view.onclick=()=>openViewer(images,at);
+      const actions=document.createElement('span');actions.className='att-actions';actions.append(view,dl);
+      li.classList.add('has-thumb');li.append(thumb,name,actions);
+    }else li.append(name,dl);
     ul.append(li);
   }
   sec.append(h,ul);
