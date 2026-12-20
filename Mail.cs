@@ -20,36 +20,71 @@ static class Notification
     public static string[] StaffRecipients(IConfiguration cfg) =>
         (cfg["Mail:NotifyTo"] ?? "").Split(new[]{',',';',' ','\n','\r','\t'},StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
         .Where(Valid).Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToArray();
-    public static bool StaffAlertReady(IConfiguration cfg) =>
+    public static bool MailReady(IConfiguration cfg) =>
         !string.IsNullOrWhiteSpace(cfg["Mail:Host"]) && Valid(cfg["Mail:From"]) &&
-        !string.IsNullOrWhiteSpace(cfg["Mail:User"]) && !string.IsNullOrWhiteSpace(cfg["Mail:Password"]) &&
-        StaffRecipients(cfg).Length > 0;
-    public static string StaffAlertBody(string number, DateTime createdUtc, string centre)
+        !string.IsNullOrWhiteSpace(cfg["Mail:User"]) && !string.IsNullOrWhiteSpace(cfg["Mail:Password"]);
+    public static bool StaffAlertReady(IConfiguration cfg) => MailReady(cfg) && StaffRecipients(cfg).Length > 0;
+    static DateTime PolishTime(DateTime createdUtc)
     {
         TimeZoneInfo zone;
         try { zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw"); } catch (Exception) { zone = TimeZoneInfo.Utc; }
-        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(createdUtc, DateTimeKind.Utc), zone);
-        var hospital = new string(centre.Where(c => !char.IsControl(c)).ToArray()).Trim();
-        return $"Nowe zgłoszenie {number} wpłynęło o {local:HH:mm} ({local:dd/MM/yyyy}) z ośrodka: {(hospital.Length == 0 ? "—" : hospital)}.";
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(createdUtc, DateTimeKind.Utc), zone);
     }
-    public static async Task SendStaffAlertAsync(IConfiguration cfg, ILogger log, string number, DateTime createdUtc, string centre)
+    static string Plain(string text) { var t = new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim(); return t.Length == 0 ? "—" : t; }
+    public static string StaffAlertBody(string number, DateTime createdUtc, string centre, string team)
+    {
+        var local = PolishTime(createdUtc);
+        return $"Nowe zgłoszenie {team} {number} wpłynęło o {local:HH:mm} ({local:dd/MM/yyyy}) z ośrodka: {Plain(centre)}.";
+    }
+    // Confirmation for the reporter: no patient data and never the lookup password.
+    public static string ConfirmationBody(string number, DateTime createdUtc, string centre, string team, Guid patientId, string statusUrl)
+    {
+        var local = PolishTime(createdUtc);
+        return string.Join("\r\n", new[]{
+            $"Zgłoszenie {team} {number} zostało przyjęte o {local:HH:mm} ({local:dd/MM/yyyy}) z ośrodka: {Plain(centre)}.",
+            "",
+            "Odpowiedź zespołu sprawdzisz na stronie „Sprawdź status konsultacji”:",
+            statusUrl,
+            $"GUID pacjenta: {patientId:D}",
+            "Hasło ustawione w formularzu nie jest wysyłane e-mailem.",
+            "",
+            "Wiadomość wysłana automatycznie — nie odpowiadaj na nią."
+        });
+    }
+    static async Task SendOneAsync(IConfiguration cfg, MailMessage mail)
+    {
+        using var client=new SmtpClient(cfg["Mail:Host"]!,int.Parse(cfg["Mail:Port"]??"587")){
+            EnableSsl=true,UseDefaultCredentials=false,
+            Credentials=new NetworkCredential(cfg["Mail:User"],cfg["Mail:Password"])
+        };
+        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await client.SendMailAsync(mail,timeout.Token);
+    }
+    public static async Task SendConfirmationAsync(IConfiguration cfg, ILogger log, string to, string number, DateTime createdUtc, string centre, string team, Guid patientId, string statusUrl)
+    {
+        if (!MailReady(cfg) || !Valid(to)) return;
+        try {
+            using var mail=new MailMessage(cfg["Mail:From"]!, to, $"Potwierdzenie zgłoszenia {team} {number}",
+                ConfirmationBody(number, createdUtc, centre, team, patientId, statusUrl)){
+                IsBodyHtml=false,BodyEncoding=System.Text.Encoding.UTF8,SubjectEncoding=System.Text.Encoding.UTF8
+            };
+            await SendOneAsync(cfg, mail);
+            log.LogInformation("Confirmation sent for {Number}", number);
+        } catch (Exception e) { log.LogWarning("Confirmation for {Number} not sent: {Error}", number, e.GetType().Name); }
+    }
+    public static async Task SendStaffAlertAsync(IConfiguration cfg, ILogger log, string number, DateTime createdUtc, string centre, string team)
     {
         if (!StaffAlertReady(cfg)) return;
         try {
-            using var client=new SmtpClient(cfg["Mail:Host"]!,int.Parse(cfg["Mail:Port"]??"587")){
-                EnableSsl=true,UseDefaultCredentials=false,
-                Credentials=new NetworkCredential(cfg["Mail:User"],cfg["Mail:Password"])
-            };
             using var mail=new MailMessage{
                 From=new MailAddress(cfg["Mail:From"]!),
-                Subject=$"Nowe zgłoszenie {number}",
-                Body=StaffAlertBody(number, createdUtc, centre),
+                Subject=$"Nowe zgłoszenie {team} {number}",
+                Body=StaffAlertBody(number, createdUtc, centre, team),
                 IsBodyHtml=false,BodyEncoding=System.Text.Encoding.UTF8,SubjectEncoding=System.Text.Encoding.UTF8
             };
             // Bcc: recipients do not see each other's addresses.
             foreach (var to in StaffRecipients(cfg)) mail.Bcc.Add(to);
-            using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            await client.SendMailAsync(mail,timeout.Token);
+            await SendOneAsync(cfg, mail);
             log.LogInformation("Staff alert sent for {Number}", number);
         } catch (Exception e) { log.LogWarning("Staff alert for {Number} not sent: {Error}", number, e.GetType().Name); }
     }

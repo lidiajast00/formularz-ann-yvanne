@@ -142,6 +142,7 @@
         ['Lekarz kierujący', [item.senderFirst, item.senderLast].filter(Boolean).join(' ') || '—'],
         ['Ośrodek zgłaszający', ifFilled(c.senderCentre)],
         ['Telefon kontaktowy', ifFilled(c.senderPhone)],
+        ['E-mail kontaktowy', ifFilled(c.senderEmail)],
         ['Powiadomienie e-mail', ifFilled(item.recipient)],
         ['Status powiadomienia', ifFilled(item.mailStatus)]
       ]]
@@ -198,6 +199,7 @@
       ['PWZ', ifFilled(item.senderPwz)],
       ['Ośrodek zgłaszający', saved ? ifFilled(c.senderCentre) : null],
       ['Telefon kontaktowy', saved ? ifFilled(c.senderPhone) : null],
+      ['E-mail kontaktowy', saved ? ifFilled(c.senderEmail) : null],
       ['Powiadomienie e-mail', ifFilled(item.recipient)],
       ['Status powiadomienia', ifFilled(item.mailStatus)]
     ]];

@@ -1,19 +1,12 @@
 'use strict';
 const byId=id=>document.getElementById(id);
-const form=byId('submission'),recipient=byId('recipient'),notify=byId('notify');
+const form=byId('submission');
 let lastSubmittedReport=null;
 let selectedFiles=[];
 function message(text,error=false){
   byId('message').textContent=text;
   byId('message').classList.toggle('error',error);
 }
-function toggleRecipient(){
-  byId('warning').hidden=!notify.checked; byId('submit').textContent=notify.checked?'Zapisz i wyślij kopię':'Zapisz zgłoszenie';
-  recipient.disabled=!notify.checked;recipient.required=notify.checked;
-  if(!notify.checked)recipient.value='';
-}
-notify.onchange=()=>{toggleRecipient();if(notify.checked)recipient.focus();};
-toggleRecipient();
 // Pola kliniczne formularza PERT: zależności między polami i punktacja sPESI.
 const field=name=>form.elements[name];
 const ticked=name=>[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value);
@@ -152,10 +145,6 @@ byId('pressorRows').onclick=e=>{
   if(e.target.matches('[data-remove]')){e.target.closest('.pressor').remove();byId('addPressor').focus();}
 };
 syncClinical();
-fetch('/api/mail-mode').then(r=>r.json()).then(data=>{
-  notify.disabled=!data.enabled;
-  byId('mailHint').textContent=data.enabled?'Gmail. Tylko zatwierdzone adresy testowe.':'jeszcze nie wlaczylam protokolu pocztowego golebia';
-}).catch(()=>{byId('mailHint').textContent='Nie udało się sprawdzić konfiguracji poczty.';});
 
 const MAX_FILES=5,MAX_FILE_BYTES=10*1024*1024,MAX_TOTAL_BYTES=20*1024*1024;
 const ALLOWED_EXTS=new Set(['.pdf','.jpg','.jpeg','.png','.webp','.heic','.doc','.docx','.xls','.xlsx','.txt','.csv','.rtf','.dcm','.dicom','.zip']);
@@ -215,13 +204,13 @@ byId('attachments').addEventListener('change',e=>{
 form.onsubmit=async e=>{
   e.preventDefault();
   const data=Object.fromEntries(new FormData(form));
-  Object.assign(data,{notify:notify.checked,testData:byId('test').checked,unknownPatient:byId('unknownPatient').checked,ageOver80:byId('ageOver80').checked});
+  Object.assign(data,{testData:byId('test').checked,unknownPatient:byId('unknownPatient').checked,ageOver80:byId('ageOver80').checked});
   for(const name of ['rpa','lpa','heartRhythm','symptoms','riskFactors','treatment','spesi'])data[name]=ticked(name);
   for(const el of dateInputs)if(el.name in data)data[el.name]=isoDate(el);
   data.riskClass=field('riskClass').value;data.spesiScore=spesiScore();data.pressorList=pressorList();
   // Pola spoza podstawowego zgłoszenia trafiają do jednego obiektu z danymi klinicznymi; puste pomijamy.
   data.reason='PERT';data.formType='PERT';
-  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','recipient','notify','testData','unknownPatient','lookupPassword'];
+  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -263,11 +252,11 @@ form.onsubmit=async e=>{
       senderFirst:data.senderFirst,
       senderLast:data.senderLast,
       senderPwz:data.senderPwz||'',
-      recipient:data.notify?(data.recipient||''):'',
+      recipient:'',
       clinical:data.clinical
     };
     selectedFiles=[];byId('attachment-error').textContent='';renderAttachmentList();
-    form.reset();resetPressors();toggleRecipient();syncClinical();form.hidden=true;
+    form.reset();resetPressors();syncClinical();form.hidden=true;
     byId('again').hidden=false;
     message('Zapisano '+result.number+'\n'+new Date(result.createdUtc).toLocaleString('en-GB')+'\nGUID pacjenta: '+result.patientId+'\nZapisz GUID oraz ustawione hasło — użyjesz ich w Intranecie, aby odczytać odpowiedź administratora.\n'+result.mailStatus);
     byId('created-patient-id').textContent=result.patientId;

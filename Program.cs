@@ -264,6 +264,11 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
     var senderPhone = ClinicalText("senderPhone");
     if (senderCentre.Length is < 1 or > 200 || !Regex.IsMatch(senderPhone, @"^[+0-9 ()-]{6,30}$"))
         return Results.BadRequest(new { message = "Uzupełnij imię, nazwisko, ośrodek i telefon kontaktowy." });
+    var senderEmail = ClinicalText("senderEmail");
+    if (senderEmail.Length > 0 && !Notification.Valid(senderEmail))
+        return Results.BadRequest(new { message = "Sprawdź adres e-mail kontaktowy albo zostaw to pole puste." });
+    var team = ClinicalText("formType") == "SHOCK" ? "Shock Team" : "PERT";
+    var confirm = senderEmail.Length > 0 && Notification.MailReady(app.Configuration);
     var senderPwz = input.SenderPwz?.Trim();
     if (senderPwz is { Length: > 30 } || (senderPwz?.Any(char.IsControl) ?? false))
         return Results.BadRequest(new { message = "Wpisz do 30 znaków w polu PWZ lub pozostaw je puste." });
@@ -333,7 +338,10 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
         ClinicalData = clinical,
         LookupPasswordHash = pwHash,
         LookupPasswordSalt = pwSalt,
-        MailStatus = input.Notify ? "Brak potwierdzenia wysyłki." : "Bez powiadomienia."
+        MailStatus = input.Notify ? "Brak potwierdzenia wysyłki."
+            : confirm ? $"Potwierdzenie zostanie wysłane na adres {senderEmail}."
+            : senderEmail.Length > 0 ? "Nie wysłano potwierdzenia — poczta jest wyłączona."
+            : "Bez potwierdzenia e-mail."
     };
     db.Submissions.Add(s);
     try {
@@ -348,7 +356,13 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
     // Staff alert (number, time, hospital only). Sent in the background so the reporter does not wait for SMTP.
     if (Notification.StaffAlertReady(app.Configuration)) {
         var (alertNumber, alertTime) = (s.Number, s.CreatedUtc);
-        _ = Task.Run(() => Notification.SendStaffAlertAsync(app.Configuration, app.Logger, alertNumber, alertTime, senderCentre));
+        _ = Task.Run(() => Notification.SendStaffAlertAsync(app.Configuration, app.Logger, alertNumber, alertTime, senderCentre, team));
+    }
+    // Confirmation for the reporter (number, team, time, hospital, patient GUID; no patient data, no password).
+    if (confirm) {
+        var (num, time, pid) = (s.Number, s.CreatedUtc, s.PatientId);
+        var statusUrl = $"{ctx.Request.Scheme}://{ctx.Request.Host}/intranet.html";
+        _ = Task.Run(() => Notification.SendConfirmationAsync(app.Configuration, app.Logger, senderEmail, num, time, senderCentre, team, pid, statusUrl));
     }
     if (input.Notify) {
         s.MailStatus = await Notification.SendAsync(app.Configuration, target!, s);

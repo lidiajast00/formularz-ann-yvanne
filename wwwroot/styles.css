@@ -85,7 +85,7 @@ td{vertical-align:top}
 .data,aside{display:grid;min-width:0;gap:23px}
 aside{padding-left:30px;border-left:1px solid var(--line)}
 .address{display:block;margin:18px 0 7px}
-#recipient:disabled{background:#dee1e6;border-color:#d6d6d6}
+
 #warning{font-size:14px;background:var(--tint);padding:12px;border-radius:6px;margin:12px 0 0}
 #message{white-space:pre-line;overflow-wrap:anywhere}
 #again{width:auto}#submit{width:100%}

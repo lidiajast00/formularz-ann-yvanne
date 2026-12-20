@@ -42,7 +42,7 @@ Aplikacja ufa danym logowania tylko wtedy, gdy App Service authentication jest w
 
 ### Powiadomienie e-mail o nowym zgłoszeniu
 Po zapisaniu każdego zgłoszenia aplikacja wysyła personelowi krótką wiadomość, bez danych osobowych:
-„Nowe zgłoszenie ID-000020 wpłynęło o 12:05 (20/12/2026) z ośrodka: …”. Godzina jest czasu polskiego.
+„Nowe zgłoszenie PERT ID-000020 wpłynęło o 12:05 (20/12/2026) z ośrodka: …” (albo „Shock Team”). Godzina jest czasu polskiego.
 Adresaci są w ukrytej kopii (nie widzą siebie nawzajem). Wysyłka idzie w tle: zgłaszający nie czeka,
 a nieudana wysyłka nie blokuje zapisu (ślad w logu aplikacji).
 
@@ -55,6 +55,9 @@ Ustaw w App Service (Settings > Environment variables):
 - Mail__Password = **hasło aplikacji** Google (16 znaków, z https://myaccount.google.com/apppasswords; wymaga weryfikacji dwuetapowej). Zwykłe hasło konta Gmail nie działa przez SMTP.
 - Mail__NotifyTo = adresy odbiorców, oddzielone przecinkami, np. `ann1201dc@gmail.com, jan@szpital.pl`. Zmiana listy nie wymaga zmiany kodu.
 
-Bez Mail__NotifyTo albo bez hasła powiadomienia są wyłączone. Nie zapisuj hasła w plikach ani w repozytorium.
+Jeśli zgłaszający wpisze opcjonalny „E-mail kontaktowy”, dostaje potwierdzenie: numer, PERT/Shock Team,
+godzinę, ośrodek, link do „Sprawdź status konsultacji” i GUID pacjenta. Bez danych pacjenta i bez hasła.
+
+Bez Mail__NotifyTo personel nie dostaje powiadomień (potwierdzenia nadal działają). Bez hasła poczta jest wyłączona. Nie zapisuj hasła w plikach ani w repozytorium.
 
 Włącz HTTPS Only i uruchom jedną instancję. Bez ConnectionStrings__AzureSql baza SQLite powstaje w katalogu HOME/data, który zostaje po kolejnym wdrożeniu. Tylko dane fikcyjne.

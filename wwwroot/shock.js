@@ -1,6 +1,6 @@
 'use strict';
 const byId=id=>document.getElementById(id);
-const form=byId('submission'),recipient=byId('recipient'),notify=byId('notify');
+const form=byId('submission');
 let lastSubmittedReport=null;
 let selectedFiles=[];
 
@@ -8,14 +8,6 @@ function message(text,error=false){
   byId('message').textContent=text;
   byId('message').classList.toggle('error',error);
 }
-function toggleRecipient(){
-  byId('warning').hidden=!notify.checked;
-  byId('submit').textContent=notify.checked?'Zapisz i wyślij kopię':'Zapisz zgłoszenie';
-  recipient.disabled=!notify.checked;recipient.required=notify.checked;
-  if(!notify.checked)recipient.value='';
-}
-notify.onchange=()=>{toggleRecipient();if(notify.checked)recipient.focus();};
-toggleRecipient();
 
 const field=name=>form.elements[name];
 const ticked=name=>[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value);
@@ -162,10 +154,6 @@ byId('pressorRows').onclick=e=>{
 byId('reportDateTime').value=nowDateTimeDisplay();
 syncClinical();
 
-fetch('/api/mail-mode').then(r=>r.json()).then(data=>{
-  notify.disabled=!data.enabled;
-  byId('mailHint').textContent=data.enabled?'Gmail. Tylko zatwierdzone adresy testowe.':'Powiadomienia e-mail są wyłączone w bieżącej konfiguracji.';
-}).catch(()=>{byId('mailHint').textContent='Nie udało się sprawdzić konfiguracji poczty.';});
 
 const MAX_FILES=5,MAX_FILE_BYTES=10*1024*1024,MAX_TOTAL_BYTES=20*1024*1024;
 const ALLOWED_EXTS=new Set(['.pdf','.jpg','.jpeg','.png','.webp','.heic','.doc','.docx','.xls','.xlsx','.txt','.csv','.rtf','.dcm','.dicom','.zip']);
@@ -228,7 +216,6 @@ form.onsubmit=async e=>{
   Object.assign(data,{
     reason:'Wstrząs kardiogenny',
     formType:'SHOCK',
-    notify:notify.checked,
     testData:byId('test').checked,
     unknownPatient:byId('unknownPatient').checked,
     scaiArrestModifier:!!field('scaiArrestModifier').checked,
@@ -240,7 +227,7 @@ form.onsubmit=async e=>{
   for(const name of ['hypoperfusionSigns','etiology','heartRhythm','mcs'])data[name]=ticked(name);
   for(const el of dateInputs)if(el.name in data)data[el.name]=isoDate(el);
   data.pressorList=pressorList();
-  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','recipient','notify','testData','unknownPatient','lookupPassword'];
+  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -282,11 +269,11 @@ form.onsubmit=async e=>{
       senderFirst:data.senderFirst,
       senderLast:data.senderLast,
       senderPwz:'',
-      recipient:data.notify?(data.recipient||''):'',
+      recipient:'',
       clinical:data.clinical
     };
     selectedFiles=[];byId('attachment-error').textContent='';renderAttachmentList();
-    form.reset();bmiManual=false;mapManual=false;resetPressors();toggleRecipient();
+    form.reset();bmiManual=false;mapManual=false;resetPressors();
     byId('reportDateTime').value=nowDateTimeDisplay();syncClinical();form.hidden=true;
     byId('again').hidden=false;
     message('Zapisano '+result.number+'\n'+new Date(result.createdUtc).toLocaleString('en-GB')+'\nGUID pacjenta: '+result.patientId+'\nZapisz GUID oraz ustawione hasło — użyjesz ich w zakładce „Sprawdź status konsultacji”, aby odczytać odpowiedź zespołu Shock Team.\n'+result.mailStatus);

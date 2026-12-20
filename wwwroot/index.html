@@ -146,7 +146,7 @@
 </div></fieldset>
 <label>Opis zgłoszenia<textarea name="description" rows="6" maxlength="4000" placeholder="Wpisz opis zgłoszenia…" required></textarea></label>
 <fieldset><legend>Osoba zgłaszająca</legend>
-<div class="fields"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200" required></label><label>Telefon kontaktowy<input name="senderPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+ \(\)\-]{6,30}" title="Numer telefonu: same cyfry, spacje, +, ( ) lub -" required></label></div></fieldset>
+<div class="fields"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200" required></label><label>Telefon kontaktowy<input name="senderPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+ \(\)\-]{6,30}" title="Numer telefonu: same cyfry, spacje, +, ( ) lub -" required></label><label>E-mail kontaktowy <small>(opcjonalnie — wyślemy potwierdzenie zgłoszenia)</small><input name="senderEmail" type="email" maxlength="200" autocomplete="email"></label></div></fieldset>
 <fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
 <div class="attachment-picker">
 <input id="attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
@@ -156,12 +156,6 @@
 </div></fieldset>
 </div>
 <aside>
-<fieldset><legend>Powiadomienie</legend>
-<label class="check"><input id="notify" type="checkbox" disabled>Wyślij kopię zgłoszenia e-mailem</label>
-<label class="address">Powiadom<input id="recipient" name="recipient" type="email" maxlength="200" placeholder="Adres e-mail osoby B" disabled></label>
-<small id="mailHint">Sprawdzam połączenie z aplikacją…</small>
-<p id="warning" hidden>Odbiorca otrzyma dane pacjenta, opis, dane osoby wypełniającej, GUID, numer oraz czas utworzenia. Sprawdź adres przed wysłaniem.</p>
-</fieldset>
 <fieldset><legend>Dostęp do Intranetu</legend>
 <label>Hasło do sprawdzenia odpowiedzi <small>(min. 6 znaków)</small><input id="lookupPassword" name="lookupPassword" type="password" minlength="6" maxlength="100" autocomplete="new-password" required></label>
 <small>Po wysłaniu otrzymasz GUID pacjenta. Razem z tym hasłem pozwoli on odczytać odpowiedź administratora w Intranecie.</small>
