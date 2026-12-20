@@ -193,7 +193,7 @@ form.onsubmit=async e=>{
   data.riskClass=field('riskClass').value;data.spesiScore=spesiScore();data.pressorList=pressorList();
   // Pola spoza podstawowego zgłoszenia trafiają do jednego obiektu z danymi klinicznymi; puste pomijamy.
   data.reason='PERT';data.formType='PERT';
-  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
+  const basic=['initials','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -227,8 +227,8 @@ form.onsubmit=async e=>{
       reason:'PERT',
       status:'Nowe',
       mailStatus:result.mailStatus,
-      firstName:data.unknownPatient?'Pacjent':data.firstName,
-      lastName:data.unknownPatient?'NN':data.lastName,
+      firstName:data.unknownPatient?'Pacjent':String(data.initials||'').trim().toLocaleUpperCase('pl'),
+      lastName:data.unknownPatient?'NN':'',
       phone:data.unknownPatient?'':(data.phone||''),
       email:data.unknownPatient?'':(data.email||''),
       description:data.description,
@@ -256,7 +256,7 @@ byId('again').onclick=()=>{
   byId('copy-feedback').textContent='';
   message('');
   form.hidden=false;
-  form.elements.firstName.focus();
+  form.elements.initials.focus();
 };
 
 byId('download-pdf-btn').onclick=()=>{

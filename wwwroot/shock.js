@@ -210,7 +210,7 @@ form.onsubmit=async e=>{
   for(const name of ['hypoperfusionSigns','etiology','heartRhythm','mcs'])data[name]=ticked(name);
   for(const el of dateInputs)if(el.name in data)data[el.name]=isoDate(el);
   data.pressorList=pressorList();
-  const basic=['firstName','lastName','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
+  const basic=['initials','phone','reason','description','senderFirst','senderLast','testData','unknownPatient','lookupPassword'];
   data.clinical={};
   for(const [key,value] of Object.entries(data)){
     if(basic.includes(key)||key==='clinical')continue;
@@ -244,8 +244,8 @@ form.onsubmit=async e=>{
       reason:'Wstrząs kardiogenny',
       status:'Nowe',
       mailStatus:result.mailStatus,
-      firstName:data.unknownPatient?'Pacjent':data.firstName,
-      lastName:data.unknownPatient?'NN':data.lastName,
+      firstName:data.unknownPatient?'Pacjent':String(data.initials||'').trim().toLocaleUpperCase('pl'),
+      lastName:data.unknownPatient?'NN':'',
       phone:data.unknownPatient?'':(data.phone||''),
       email:'',
       description:data.description,
@@ -276,7 +276,7 @@ byId('again').onclick=()=>{
   message('');
   form.hidden=false;
   byId('reportDateTime').value=nowDateTimeDisplay();
-  form.elements.firstName.focus();
+  form.elements.initials.focus();
 };
 
 byId('download-pdf-btn').onclick=()=>{

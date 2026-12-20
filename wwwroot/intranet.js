@@ -64,7 +64,7 @@ function renderCases() {
 
     const titleWrap = document.createElement('div');
     const title = document.createElement('h2');
-    title.textContent = `${c.number} — ${c.firstName} ${c.lastName}`;
+    title.textContent = `${c.number} — ${[c.firstName, c.lastName].filter(Boolean).join(' ')}`;
     const sub = document.createElement('p');
     sub.className = 'quiet';
     sub.textContent = `GUID: ${c.patientId} • Zgłoszono: ${formatUtc(c.createdUtc)}`;

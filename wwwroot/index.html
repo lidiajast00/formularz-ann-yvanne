@@ -14,7 +14,7 @@
 <fieldset><legend>Dane pacjenta</legend><div class="stack">
 <label class="check"><input id="unknownPatient" type="checkbox">Pacjent NN</label>
 <div class="fields"><fieldset id="patientDetails">
-<label>Imię<input name="firstName" maxlength="100" required></label><label>Nazwisko<input name="lastName" maxlength="100" required></label>
+<label>Inicjały pacjenta <small>(np. J.K.)</small><input name="initials" maxlength="10" required autocapitalize="characters" pattern="(?=.*\p{L})(?!.*\p{L}{3})[\p{L}.\- ]{1,10}" title="Tylko inicjały, np. J.K. (najwyżej 2 litery obok siebie; kropki, spacje lub myślnik)"></label>
 <label>Telefon <small>(opcjonalny)</small><input name="phone" type="tel" maxlength="25"></label>
 <label>Data urodzenia<input name="birthDate" data-date="past" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy"></label></fieldset>
 <fieldset><legend>Płeć</legend><div class="choices"><label><input name="sex" type="radio" value="kobieta">Kobieta</label><label><input name="sex" type="radio" value="mężczyzna">Mężczyzna</label></div></fieldset>
@@ -149,6 +149,7 @@
 <div class="fields"><label>Imię<input name="senderFirst" maxlength="100" required></label><label>Nazwisko<input name="senderLast" maxlength="100" required></label><label>Ośrodek zgłaszający<input name="senderCentre" maxlength="200" required></label><label>Telefon kontaktowy<input name="senderPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+ \(\)\-]{6,30}" title="Numer telefonu: same cyfry, spacje, +, ( ) lub -" required></label><label>E-mail kontaktowy <small>(opcjonalnie — wyślemy potwierdzenie zgłoszenia)</small><input name="senderEmail" type="email" maxlength="200" autocomplete="email"></label></div></fieldset>
 <fieldset class="attachment-fieldset"><legend>Załączniki <small>(opcjonalnie)</small></legend>
 <div class="attachment-picker">
+<p class="att-privacy" role="note"><strong>Bez danych osobowych na zdjęciach i w plikach.</strong> Przed dodaniem zakryj lub przytnij imię i nazwisko, PESEL, adres, numer dokumentacji oraz twarz pacjenta.</p>
 <input id="attachments" type="file" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv,.rtf,.dcm,.dicom,.zip">
 <small class="quiet">Możesz dodać do 5 plików (PDF, JPG, PNG, DOCX, XLSX, DICOM, ZIP; maks. 10 MB na plik, łącznie 20 MB).</small>
 <p id="attachment-error" class="message error" role="alert"></p>

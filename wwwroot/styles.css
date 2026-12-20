@@ -375,3 +375,7 @@ body.theme-shock .scai-table tbody tr:hover{background:#faf2f4}
 .viewer-nav:hover{background:rgba(255,255,255,.24)}
 .viewer-error{margin:0 14px 14px;color:#fecaca}
 @media(max-width:760px){.attachment-download-list li.has-thumb{flex-wrap:wrap}.viewer-nav{width:34px}.image-viewer{width:100vw;height:100vh;border-radius:0}.viewer-bar{flex-wrap:wrap;row-gap:8px}.viewer-title{flex-basis:100%}.viewer-count{margin-right:auto}}
+
+/* Attachment privacy notice (both forms) */
+.att-privacy{margin:0;padding:10px 12px;background:#fff7e6;border-left:3px solid #d97706;border-radius:4px;font-size:14px;line-height:1.45;color:#5b3a06}
+.att-privacy strong{display:block;margin-bottom:2px}

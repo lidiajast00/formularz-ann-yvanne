@@ -23,6 +23,7 @@ const unit=(value,text)=>value?value+' '+text:'';
 const listed=(values,map={})=>(values||[]).map(x=>map[x]||x).join(', ')||'nie zaznaczono';
 const ifFilled=value=>value||null;
 function clinicalOf(item){try{return JSON.parse(item.clinicalData)||null;}catch{return null;}}
+function patientName(item){return [item.firstName,item.lastName].filter(Boolean).join(' ');}
 function attachmentsOf(item){const c=clinicalOf(item);return Array.isArray(c&&c.attachments)?c.attachments:[];}
 function formatBytes(b){
   if(!b&&b!==0)return '';
@@ -122,7 +123,7 @@ function shockSections(item,c){
   const bp=(c.sbp||c.dbp)?`${c.sbp||'—'}/${c.dbp||'—'} mmHg`:'';
   const scaiText=c.scaiStage?(`${c.scaiStage}${c.scaiArrestModifier?' + Arrest (RKO)':''}`):(c.scaiArrestModifier?'Modyfikator Arrest (RKO)':'');
   const patient=['Dane pacjenta',[
-    ['Pacjent',item.firstName+' '+item.lastName],
+    ['Pacjent',patientName(item)],
     ['PESEL',ifFilled(c.pesel)],
     ['Telefon pacjenta',item.phone||''],
     ['Data i godzina zgłoszenia',showDate(c.reportDateTime)],
@@ -230,7 +231,7 @@ function caseSections(item){
     ['Ośrodek zgłaszający',saved?c.senderCentre:null],['Telefon kontaktowy',saved?ifFilled(c.senderPhone):null],['E-mail kontaktowy',saved?ifFilled(c.senderEmail):null],['GUID pacjenta',item.patientId],
     ['Powiadomienie dla',item.recipient||''],['Status e-mail',item.mailStatus||'']]];
   const patient=['Dane pacjenta',[
-    ['Pacjent',item.firstName+' '+item.lastName],['Telefon',item.phone],['E-mail',ifFilled(item.email)],
+    ['Pacjent',patientName(item)],['Telefon',item.phone],['E-mail',ifFilled(item.email)],
     ...(saved?[['Płeć',c.sex],['Data urodzenia',showDate(c.birthDate)],['Data przyjęcia',showDate(c.admissionDate)]]:[])]];
   const description=['Opis zgłoszenia',[['',item.description]]];
   if(!saved)return [patient,description,sender,['Dane kliniczne',[['','Brak danych klinicznych w tym zgłoszeniu.']]]];
@@ -501,7 +502,7 @@ function render(){
     if(isArchived)tr.className='archived-row';
     const utc=item.createdUtc.endsWith('Z')?item.createdUtc:item.createdUtc+'Z';
     const reporterPhone=(clinicalOf(item)||{}).senderPhone||'';
-    const vals=[`${item.firstName} ${item.lastName}`,[item.senderFirst,item.senderLast].filter(Boolean).join(' '),reporterPhone,null,new Date(utc).toLocaleString('en-GB')];
+    const vals=[patientName(item),[item.senderFirst,item.senderLast].filter(Boolean).join(' '),reporterPhone,null,new Date(utc).toLocaleString('en-GB')];
     const cellLabels=[null,'Zgłaszający','Telefon'];
     for(let ci=0;ci<vals.length;ci++){
       const td=document.createElement('td');
@@ -536,7 +537,7 @@ function render(){
     const td=document.createElement('td');
     td.className='status-cell';
     const sel=document.createElement('select');
-    sel.setAttribute('aria-label','Status '+item.firstName+' '+item.lastName);
+    sel.setAttribute('aria-label','Status '+patientName(item));
     for(const status of statuses){const opt=document.createElement('option');opt.value=status;opt.textContent=status;opt.selected=status===item.status;sel.append(opt);}
     const note=document.createElement('p');note.className='message';note.setAttribute('role','alert');
     const quickArchive=document.createElement('button');

@@ -245,11 +245,19 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
 
     // Unidentified patient (NN): no personal data is required or stored.
     var unknown = input.UnknownPatient;
-    var first = unknown ? "Pacjent" : input.FirstName?.Trim() ?? "";
-    var last = unknown ? "NN" : input.LastName?.Trim() ?? "";
+    // Only the patient's initials are stored (FirstName column; LastName stays empty), never the full name.
+    // An older cached form may still send first and last name: keep only their first letters.
+    var initials = (input.Initials ?? "").Trim().ToUpperInvariant();
+    if (initials.Length == 0 && !unknown)
+        initials = string.Join("", new[] { input.FirstName, input.LastName }
+            .Select(n => n?.Trim() ?? "").Where(n => n.Length > 0 && char.IsLetter(n[0])).Select(n => char.ToUpperInvariant(n[0]) + "."));
+    if (!unknown && !Regex.IsMatch(initials, @"^(?=.*\p{L})(?!.*\p{L}{3})[\p{L}. -]{1,10}$"))
+        return Results.BadRequest(new { message = "Wpisz inicjały pacjenta (np. J.K.), nie pełne imię i nazwisko." });
+    var first = unknown ? "Pacjent" : initials;
+    var last = unknown ? "NN" : "";
     var phone = unknown ? "" : input.Phone?.Trim() ?? "";
     var email = unknown ? "" : input.Email?.Trim() ?? "";
-    if (first.Length is < 1 or > 100 || last.Length is < 1 or > 100 ||
+    if (first.Length is < 1 or > 100 || last.Length > 100 ||
         (phone.Length > 0 && !Regex.IsMatch(phone, @"^[+0-9 ()-]{6,25}$")) ||
         email.Length > 200 || (email.Length > 0 && !new EmailAddressAttribute().IsValid(email)) ||
         (!string.IsNullOrEmpty(input.Reason) && !reasons.Contains(input.Reason)) || !input.TestData)
@@ -287,6 +295,7 @@ app.MapPost("/api/submissions", async (PortalDb db, HttpContext ctx, IAntiforger
     var submissionId = Guid.NewGuid();
     var clinicalObj = input.Clinical is { Count: > 0 } ? input.Clinical : new JsonObject();
     if (unknown) clinicalObj.Remove("birthDate");
+    clinicalObj.Remove("pesel"); // PESEL is no longer collected; drop it even if an old cached form sends it
     // Strip any client-supplied attachments metadata; only server-verified uploads are recorded
     clinicalObj.Remove("attachments");
 
@@ -687,7 +696,7 @@ static string? MicrosoftDisplayName(string principalB64) {
 }
 static string? Shorten(string? value, int max) => value is null ? null : value.Length <= max ? value : value[..max];
 
-record SubmissionInput(string? FirstName, string? LastName, string? Phone, string? Email, string? Reason, bool TestData, string? SenderFirst, string? SenderLast, string? SenderPwz, string? Description, bool Notify, string? Recipient, string? LookupPassword, bool UnknownPatient = false, JsonObject? Clinical = null);
+record SubmissionInput(string? FirstName, string? LastName, string? Phone, string? Email, string? Reason, bool TestData, string? SenderFirst, string? SenderLast, string? SenderPwz, string? Description, bool Notify, string? Recipient, string? LookupPassword, bool UnknownPatient = false, JsonObject? Clinical = null, string? Initials = null);
 record IntranetLoginInput(string? PatientId, string? Password);
 record ConsultationInput(string? ConsultationResponse, string? Status = null);
 record LoginInput(string? Password);
