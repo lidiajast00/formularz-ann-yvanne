@@ -1,7 +1,7 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy ASP.Net Core app to Azure Web App - app-dev01-lj
+name: Build and deploy ASP.Net Core app to Azure Web App - ikkuck and app-dev01-lj
 
 on:
   push:
@@ -55,11 +55,20 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_2E11B9B863B14E15A118CE882D7639CE }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_D8C60909125B462CB92DF7620FCB408C }}
 
-      - name: Deploy to Azure Web App
+      # New address: https://ikkuck.azurewebsites.net (same plan, settings and database)
+      - name: Deploy to Azure Web App (ikkuck)
+        id: deploy-to-ikkuck
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'ikkuck'
+          slot-name: 'Production'
+          package: .
+
+      # Old address, kept in sync until it is switched off
+      - name: Deploy to Azure Web App (app-dev01-lj)
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'app-dev01-lj'
           slot-name: 'Production'
           package: .
-          
