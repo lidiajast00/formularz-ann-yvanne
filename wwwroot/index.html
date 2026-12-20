@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/attachments.js"></script><script defer src="/public.js"></script></head>
+<title>I Klinika Kardiologii UCK Gdańsk — zgłoszenie PERT (Zatorowość płucna)</title><link rel="stylesheet" href="/styles.css"><script defer src="/report-pdf.js"></script><script defer src="/attachments.js"></script><script defer src="/public.js"></script></head>
 <body><header class="top"><div class="brand-wrap"><a class="brand" href="/">I Klinika Kardiologii UCK Gdańsk<span>Portal zgłoszeń</span></a><div class="brand-credit">Stronę wykonała Anna Iwanowska</div></div><div class="nav"><a href="/intranet.html" class="link intranet-link">Sprawdź status konsultacji</a><a href="/staff.html" class="link panel-link">PERT / Shock UCK</a></div></header>
 <main class="public-layout">
 <nav class="form-switcher" aria-label="Wybór formularza zgłoszeniowego">
 <a class="switch-tab switch-pert active" href="/" aria-current="page">PERT <span>Zatorowość płucna</span></a>
 <a class="switch-tab switch-shock" href="/shock.html">Shock Team <span>Wstrząs kardiogenny</span></a>
 </nav>
-<h1>Zgłoszenie pacjenta — PERT</h1>
-<p class="quiet">Wersja testowa. Wpisuj wyłącznie fikcyjne dane.</p>
+<h1>Zatorowość płucna — Karta zgłoszenia chorego</h1>
+<p class="quiet">PERT • I Klinika Kardiologii UCK Gdańsk, tel.: 693 260 264 • Wersja testowa — wpisuj wyłącznie fikcyjne dane.</p>
 <form id="submission" method="post" autocomplete="off">
 <div class="data">
 <fieldset><legend>Dane pacjenta</legend><div class="stack">
@@ -66,8 +66,8 @@
 <fieldset><legend>Niewydolność oddechowa</legend><div class="choices"><label><input name="respiratoryFailure" type="radio" value="tak">Tak</label><label><input name="respiratoryFailure" type="radio" value="nie">Nie</label></div></fieldset>
 <label>Saturacja <small>(%)</small><input name="saturation" type="number" min="0" max="100" step="any"></label>
 <label>Wsparcie oddechowe<select name="respiratorySupport"><option value="">Nie wybrano</option><option>brak</option><option>wąsy tlenowe</option><option>maska</option><option>maska z rezerwuarem</option><option>HFNOT</option><option>respiratoroterapia</option></select></label>
-<fieldset id="oxygenDetails" hidden disabled><label>Przepływ <small>(l O2/min)</small><input name="oxygenFlow" type="number" min="0" step="any"></label></fieldset>
-<fieldset id="fio2Details" hidden disabled><label>FiO2 <small>(%)</small><input name="fio2" type="number" min="21" max="100" step="any"></label></fieldset>
+<fieldset id="oxygenDetails" hidden disabled><label>Przepływ <small>(l O<sub>2</sub>/min)</small><input name="oxygenFlow" type="number" min="0" step="any"></label></fieldset>
+<fieldset id="fio2Details" hidden disabled><label>FiO<sub>2</sub> <small>(%)</small><input name="fio2" type="number" min="21" max="100" step="any"></label></fieldset>
 </div></fieldset>
 <fieldset><legend>Objawy</legend><div class="stack"><div class="fields checks">
 <label class="check"><input name="symptoms" type="checkbox" value="duszność">Duszność</label>
@@ -111,7 +111,7 @@
 <label class="check"><input name="spesi" type="checkbox" value="płuca"><span>Przewlekła choroba płuc <small hidden>(z czynników ryzyka)</small></span></label>
 <label class="check"><input name="spesi" type="checkbox" value="tętno">Tętno ≥110/min</label>
 <label class="check"><input name="spesi" type="checkbox" value="SBP">SBP &lt;100 mmHg</label>
-<label class="check"><input name="spesi" type="checkbox" value="SpO2">SpO2 &lt;90%</label></div>
+<label class="check"><input name="spesi" type="checkbox" value="SpO2">SpO<sub>2</sub> &lt;90%</label></div>
 <p id="spesiScore" class="score" role="status"></p></div></fieldset>
 <fieldset><legend>Badania laboratoryjne</legend><div class="stack">
 <div class="fields three">
@@ -125,9 +125,9 @@
 <div class="choices"><label><input name="bloodGasType" type="radio" value="tętnicza">Tętnicza</label><label><input name="bloodGasType" type="radio" value="włośniczkowa">Włośniczkowa</label></div>
 <div class="fields">
 <label>pH<input name="ph" type="number" min="0" max="14" step="any"></label>
-<label>pCO2 <small>(mmHg)</small><input name="pco2" type="number" min="0" step="any"></label>
-<label>pO2 <small>(mmHg)</small><input name="po2" type="number" min="0" step="any"></label>
-<label>HCO3- <small>(mmol/l)</small><input name="hco3" type="number" min="0" step="any"></label></div></div></fieldset>
+<label>pCO<sub>2</sub> <small>(mmHg)</small><input name="pco2" type="number" min="0" step="any"></label>
+<label>pO<sub>2</sub> <small>(mmHg)</small><input name="po2" type="number" min="0" step="any"></label>
+<label>HCO<sub>3</sub><sup>−</sup> <small>(mmol/l)</small><input name="hco3" type="number" min="0" step="any"></label></div></div></fieldset>
 </div></fieldset>
 <fieldset><legend>Zastosowane leczenie przeciwkrzepliwe</legend><div class="stack">
 <label class="check"><input id="heparin" name="treatment" type="checkbox" value="HNF">HNF</label>

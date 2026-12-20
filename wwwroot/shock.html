@@ -53,12 +53,7 @@
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="zimna, blada skóra, chłodne kończyny">Zimna, blada skóra, chłodne kończyny</label>
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="diureza <30 ml/godz.">Diureza &lt;30 ml/h</label>
       <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="laktaty w gazometrii krwi tętniczej >2 mmol/l">Laktaty w gazometrii krwi tętniczej &gt;2 mmol/l</label>
-    </div>
-  </fieldset>
-  <fieldset><legend>Powrót włośniczkowy &gt;3 s</legend>
-    <div class="choices">
-      <label><input name="capillaryRefillOver3s" type="radio" value="tak">Tak</label>
-      <label><input name="capillaryRefillOver3s" type="radio" value="nie">Nie</label>
+      <label class="check"><input name="hypoperfusionSigns" type="checkbox" value="powrót włośniczkowy >3 s">Powrót włośniczkowy &gt;3 s</label>
     </div>
   </fieldset>
 </div></fieldset>
@@ -98,7 +93,7 @@
         <tbody>
           <tr><td><strong>A</strong><br><small>At risk</small></td><td>Czynniki ryzyka wstrząsu bez objawów (np. rozległy zawał, zaostrzenie NS).</td><td>Prawidłowe JVP, płuca czyste, dobrze wyczuwalne tętno, pełna świadomość.</td><td>Prawidłowe mleczany i funkcja nerek.</td><td>Normotensja (SBP ≥100), CI &gt;2,5, CVP &lt;10, Sat PA ≥65%.</td></tr>
           <tr><td><strong>B</strong><br><small>Beginning</small></td><td>Względna hipotensja lub tachykardia bez hipoperfuzji.</td><td>Podwyższone JVP, rzężenia nad płucami, tętno wyczuwalne, pełna świadomość.</td><td>Prawidłowe mleczany, niewielkie pogorszenie nerek, podwyższone BNP.</td><td>SBP &lt;90 lub MAP &lt;60 lub spadek &gt;30 mmHg, HR &gt;100, CI ≥2,2, Sat PA ≥65%.</td></tr>
-          <tr><td><strong>C</strong><br><small>Classic</small></td><td>Hipoperfuzja wymagająca interwencji poza płynoterapią (inotrop/presor lub MCS/ECMO).</td><td>Blada/marmurkowata skóra, przeciążenie płynami, rozległe rzężenia (Killip 3–4), BiPAP/respirator, ostre zaburzenia świadomości.</td><td>Mleczany &gt;2, podwojenie Cr lub spadek GFR &gt;50%, wzrost prób wątrobowych, BNP ↑, diureza &lt;30 ml/h.</td><td>Leki/urządzenia do utrzymania BP; CI &lt;2,2, PCWP &gt;15, RAP/PCWP &gt;0,8, PAPI &lt;1,85, CPO ≤0,6.</td></tr>
+          <tr><td><strong>C</strong><br><small>Classic</small></td><td>Hipoperfuzja wymagająca interwencji poza płynoterapią (inotrop/presor lub MCS/ECMO).</td><td>Blada/marmurkowata skóra, przeciążenie płynami, rozległe rzężenia (Killip 3–4), BiPAP/respirator, ostre zaburzenia świadomości.</td><td>Mleczany &gt;2, podwojenie kreatyniny lub spadek GFR &gt;50%, wzrost prób wątrobowych, BNP ↑, diureza &lt;30 ml/h.</td><td>Leki/urządzenia do utrzymania BP; CI &lt;2,2, PCWP &gt;15, RAP/PCWP &gt;0,8, PAPI &lt;1,85, CPO ≤0,6.</td></tr>
           <tr><td><strong>D</strong><br><small>Deteriorating</small></td><td>Brak odpowiedzi na wstępne leczenie, pogarszanie stanu (jak C i gorzej).</td><td>Jak w fazie C.</td><td>Jak w fazie C + dalsze pogarszanie.</td><td>Jak w fazie C + konieczność wielu amin lub dołączenia MCS dla utrzymania perfuzji.</td></tr>
           <tr><td><strong>E</strong><br><small>Extremis</small></td><td>Wsparcie wieloma interwencjami, trwające RKO i/lub ECMO.</td><td>Brak tętna / zapaść krążeniowa, wentylacja mechaniczna, defibrylacja.</td><td>Mleczany ≥5, pH &lt;7,2.</td><td>Brak SBP bez RKO, PEA lub oporne VT/VF, hipotensja mimo maks. wsparcia.</td></tr>
         </tbody>
@@ -180,15 +175,15 @@
   </div></fieldset>
   <fieldset><legend>Gazometria</legend><div class="fields three">
     <label>pH<input name="ph" type="number" min="0" max="14" step="any"></label>
-    <label>pO2<span class="unit-input"><input name="po2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
-    <label>pCO2<span class="unit-input"><input name="pco2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
-    <label>Lac<span class="unit-input"><input name="lactate" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
-    <label>SvO2<span class="unit-input"><input name="svo2" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
+    <label>pO<sub>2</sub><span class="unit-input"><input name="po2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>pCO<sub>2</sub><span class="unit-input"><input name="pco2" type="number" min="0" step="any"><span class="unit">mmHg</span></span></label>
+    <label>Mleczany<span class="unit-input"><input name="lactate" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
+    <label>SvO<sub>2</sub><span class="unit-input"><input name="svo2" type="number" min="0" max="100" step="any"><span class="unit">%</span></span></label>
   </div></fieldset>
   <fieldset><legend>Biochemia</legend><div class="fields three">
-    <label>Cr<span class="unit-input"><input name="creatinine" type="number" min="0" step="any"><span class="unit">mg/dl</span></span></label>
+    <label>Kreatynina<span class="unit-input"><input name="creatinine" type="number" min="0" step="any"><span class="unit">mg/dl</span></span></label>
     <label>GFR<span class="unit-input"><input name="gfr" type="number" min="0" step="any"><span class="unit">ml/min/1,73 m²</span></span></label>
-    <label>K+<span class="unit-input"><input name="potassium" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
+    <label>K<sup>+</sup><span class="unit-input"><input name="potassium" type="number" min="0" step="any"><span class="unit">mmol/l</span></span></label>
     <label>AST<span class="unit-input"><input name="ast" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>
     <label>ALT<span class="unit-input"><input name="alt" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>
     <label>GGTP<span class="unit-input"><input name="ggtp" type="number" min="0" step="any"><span class="unit">U/l</span></span></label>

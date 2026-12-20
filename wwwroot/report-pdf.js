@@ -6,7 +6,7 @@
     'płuca': 'Przewlekła choroba płuc',
     'tętno': 'Tętno ≥110/min',
     'SBP': 'SBP <100 mmHg',
-    'SpO2': 'SpO2 <90%'
+    'SpO2': 'SpO₂ <90%'
   };
 
   const RISK_NAMES = {
@@ -72,7 +72,7 @@
         ['Od kiedy?', c.shockSince || '—'],
         ['SBP <90 mmHg lub aminy', c.sbpUnder90OrPressors || '—'],
         ['Cechy hipoperfuzji narządowej', listed(c.hypoperfusionSigns)],
-        ['Powrót włośniczkowy >3 sek', c.capillaryRefillOver3s || '—']
+        ['Powrót włośniczkowy >3 s (starsze zgłoszenie)', ifFilled(c.capillaryRefillOver3s)]
       ]],
       ['Etiologia i faza wstrząsu wg SCAI', [
         ['Wstępna etiologia', listed(c.etiology)],
@@ -96,8 +96,8 @@
         ['Data badań', showDate(c.labDate) || '—'],
         ['Morfologia', [c.hb && 'Hb ' + c.hb + ' g/dl', c.htk && 'Htk ' + c.htk + '%', c.rbc && 'RBC ' + c.rbc + ' mln/µl', c.wbc && 'WBC ' + c.wbc + ' tys./µl', c.plt && 'Plt ' + c.plt + ' tys./µl'].filter(Boolean).join(', ') || '—'],
         ['Krzepnięcie', [c.aptt && 'APTT ' + c.aptt + ' s', c.inr && 'INR ' + c.inr].filter(Boolean).join(', ') || '—'],
-        ['Gazometria', [c.ph && 'pH ' + c.ph, c.po2 && 'pO2 ' + c.po2 + ' mmHg', c.pco2 && 'pCO2 ' + c.pco2 + ' mmHg', c.lactate && 'Lac ' + c.lactate + ' mmol/l', c.svo2 && 'SvO2 ' + c.svo2 + '%'].filter(Boolean).join(', ') || '—'],
-        ['Biochemia', [c.potassium && 'K+ ' + c.potassium + ' mmol/l', c.glucose && 'Glukoza ' + c.glucose + ' mg/dl', c.crp && 'CRP ' + c.crp + ' mg/l', c.creatinine && 'Cr ' + c.creatinine + ' mg/dl', c.gfr && 'GFR ' + c.gfr + ' ml/min/1,73 m²'].filter(Boolean).join(', ') || '—'],
+        ['Gazometria', [c.ph && 'pH ' + c.ph, c.po2 && 'pO₂ ' + c.po2 + ' mmHg', c.pco2 && 'pCO₂ ' + c.pco2 + ' mmHg', c.lactate && 'Mleczany ' + c.lactate + ' mmol/l', c.svo2 && 'SvO₂ ' + c.svo2 + '%'].filter(Boolean).join(', ') || '—'],
+        ['Biochemia', [c.potassium && 'K⁺ ' + c.potassium + ' mmol/l', c.glucose && 'Glukoza ' + c.glucose + ' mg/dl', c.crp && 'CRP ' + c.crp + ' mg/l', c.creatinine && 'Kreatynina ' + c.creatinine + ' mg/dl', c.gfr && 'GFR ' + c.gfr + ' ml/min/1,73 m²'].filter(Boolean).join(', ') || '—'],
         ['Próby wątrobowe', [c.ast && 'AST ' + c.ast + ' U/l', c.alt && 'ALT ' + c.alt + ' U/l', c.ggtp && 'GGTP ' + c.ggtp + ' U/l'].filter(Boolean).join(', ') || '—'],
         ['Inne badania lab.', ifFilled(c.labOther)]
       ]],
@@ -242,8 +242,8 @@
           ['Niewydolność oddechowa', c.respiratoryFailure || '—'],
           ['Saturacja', unit(c.saturation, '%') || '—'],
           ['Wsparcie oddechowe', c.respiratorySupport || '—'],
-          ['Przepływ tlenu', ifFilled(unit(c.oxygenFlow, 'l O2/min'))],
-          ['FiO2', ifFilled(unit(c.fio2, '%'))]
+          ['Przepływ tlenu', ifFilled(unit(c.oxygenFlow, 'l O₂/min'))],
+          ['FiO₂', ifFilled(unit(c.fio2, '%'))]
         ]],
         ['Objawy', [
           ['Objawy', listed(c.symptoms)],
@@ -276,9 +276,9 @@
           ['Gazometria krwi', gas ? (c.bloodGasType || 'nie podano rodzaju') : '—'],
           ...(gas ? [
             ['pH', c.ph || '—'],
-            ['pCO2', unit(c.pco2, 'mmHg') || '—'],
-            ['pO2', unit(c.po2, 'mmHg') || '—'],
-            ['HCO3-', unit(c.hco3, 'mmol/l') || '—']
+            ['pCO₂', unit(c.pco2, 'mmHg') || '—'],
+            ['pO₂', unit(c.po2, 'mmHg') || '—'],
+            ['HCO₃⁻', unit(c.hco3, 'mmol/l') || '—']
           ] : [])
         ]],
         ['Zastosowane leczenie przeciwkrzepliwe', [

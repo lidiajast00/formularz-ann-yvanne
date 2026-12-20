@@ -13,7 +13,7 @@ function report(message){$('staff-message').textContent=message;}
 const openCases=new Set();
 const editingCases=new Set();
 const names={
-  'nowotwór':'Nowotwór złośliwy','serce':'Przewlekła choroba serca','płuca':'Przewlekła choroba płuc','tętno':'Tętno ≥110/min','SBP':'SBP <100 mmHg','SpO2':'SpO2 <90%'
+  'nowotwór':'Nowotwór złośliwy','serce':'Przewlekła choroba serca','płuca':'Przewlekła choroba płuc','tętno':'Tętno ≥110/min','SBP':'SBP <100 mmHg','SpO2':'SpO₂ <90%'
 };
 const riskNames={
   'zabieg operacyjny':'zabieg operacyjny w ostatnim czasie','nowotwór':'aktywna choroba nowotworowa','niewydolność serca':'przewlekła niewydolność serca','choroba nerek':'przewlekła choroba nerek','ŻChZZ w wywiadzie':'żylna choroba zakrzepowo-zatorowa w wywiadzie'
@@ -147,7 +147,7 @@ function shockSections(item,c){
       ['Od kiedy?',c.shockSince],
       ['SBP <90 mmHg lub aminy',c.sbpUnder90OrPressors],
       ['Cechy hipoperfuzji',listed(c.hypoperfusionSigns)],
-      ['Powrót włośniczkowy >3 sek',c.capillaryRefillOver3s]
+      ['Powrót włośniczkowy >3 s (starsze zgłoszenie)',ifFilled(c.capillaryRefillOver3s)]
     ]],
     ['Etiologia i faza SCAI',[
       ['Wstępna etiologia',listed(c.etiology)],
@@ -172,9 +172,9 @@ function shockSections(item,c){
       ['Hb / Htk / RBC',[c.hb&&'Hb '+c.hb+' g/dl',c.htk&&'Htk '+c.htk+'%',c.rbc&&'RBC '+c.rbc+' mln/µl'].filter(Boolean).join(' • ')],
       ['WBC / Plt',[c.wbc&&'WBC '+c.wbc+' tys./µl',c.plt&&'Plt '+c.plt+' tys./µl'].filter(Boolean).join(' • ')],
       ['APTT / INR',[c.aptt&&'APTT '+c.aptt+' s',c.inr&&'INR '+c.inr].filter(Boolean).join(' • ')],
-      ['Gazometria',[c.ph&&'pH '+c.ph,c.po2&&'pO2 '+c.po2+' mmHg',c.pco2&&'pCO2 '+c.pco2+' mmHg',c.lactate&&'Lac '+c.lactate+' mmol/l',c.svo2&&'SvO2 '+c.svo2+'%'].filter(Boolean).join(' • ')],
-      ['K+ / Glukoza / CRP',[c.potassium&&'K+ '+c.potassium+' mmol/l',c.glucose&&'Glu '+c.glucose+' mg/dl',c.crp&&'CRP '+c.crp+' mg/l'].filter(Boolean).join(' • ')],
-      ['Cr / GFR',[c.creatinine&&'Cr '+c.creatinine+' mg/dl',c.gfr&&'GFR '+c.gfr+' ml/min/1,73 m²'].filter(Boolean).join(' • ')],
+      ['Gazometria',[c.ph&&'pH '+c.ph,c.po2&&'pO₂ '+c.po2+' mmHg',c.pco2&&'pCO₂ '+c.pco2+' mmHg',c.lactate&&'Mleczany '+c.lactate+' mmol/l',c.svo2&&'SvO₂ '+c.svo2+'%'].filter(Boolean).join(' • ')],
+      ['K⁺ / Glukoza / CRP',[c.potassium&&'K⁺ '+c.potassium+' mmol/l',c.glucose&&'Glu '+c.glucose+' mg/dl',c.crp&&'CRP '+c.crp+' mg/l'].filter(Boolean).join(' • ')],
+      ['Kreatynina / GFR',[c.creatinine&&'Kreatynina '+c.creatinine+' mg/dl',c.gfr&&'GFR '+c.gfr+' ml/min/1,73 m²'].filter(Boolean).join(' • ')],
       ['AST / ALT / GGTP',[c.ast&&'AST '+c.ast+' U/l',c.alt&&'ALT '+c.alt+' U/l',c.ggtp&&'GGTP '+c.ggtp+' U/l'].filter(Boolean).join(' • ')],
       ['Inne badania lab.',ifFilled(c.labOther)]
     ]],
@@ -248,7 +248,7 @@ function caseSections(item){
       ...(c.pressorList||[]).map((a,i)=>['Amina '+(i+1),[a.name||'bez nazwy',a.concentration&&'stężenie '+a.concentration,a.flow&&'przepływ '+a.flow+' ml/h'].filter(Boolean).join(', ')]),
       ['HR',unit(c.heartRate,'/min')],['Rytm',listed(c.heartRhythm)],['Inny rytm',ifFilled(c.heartRhythmOther)],
       ['Niewydolność oddechowa',c.respiratoryFailure],['Saturacja',unit(c.saturation,'%')],['Wsparcie oddechowe',c.respiratorySupport],
-      ['Przepływ tlenu',ifFilled(unit(c.oxygenFlow,'l O2/min'))],['FiO2',ifFilled(unit(c.fio2,'%'))]]],
+      ['Przepływ tlenu',ifFilled(unit(c.oxygenFlow,'l O₂/min'))],['FiO₂',ifFilled(unit(c.fio2,'%'))]]],
     ['Objawy',[['Objawy',listed(c.symptoms)],
       ...(has('symptoms','NZK')?[['Pierwszy zarejestrowany rytm',c.arrestRhythm],['Czas no flow',unit(c.noFlow,'min')],['Czas low flow',unit(c.lowFlow,'min')],['Liczba defibrylacji',c.defibrillations],['Adrenalina',unit(c.adrenaline,'mg')]]:[]),
       ['Inne objawy',c.otherSymptoms]]],
@@ -263,7 +263,7 @@ function caseSections(item){
       ['Troponina',c.troponinValue?[c.troponinType,c.troponinValue,c.troponinUnit||'(brak jednostki)'].filter(Boolean).join(' '):''],
       ['BNP',unit(c.bnp,'pg/ml')],['NTproBNP',unit(c.ntProBnp,'pg/ml')],['Mleczany',unit(c.lactate,'mmol/l')],
       ['Gazometria krwi',gas?c.bloodGasType||'nie podano rodzaju':''],
-      ...(gas?[['pH',c.ph],['pCO2',unit(c.pco2,'mmHg')],['pO2',unit(c.po2,'mmHg')],['HCO3-',unit(c.hco3,'mmol/l')]]:[])]],
+      ...(gas?[['pH',c.ph],['pCO₂',unit(c.pco2,'mmHg')],['pO₂',unit(c.po2,'mmHg')],['HCO₃⁻',unit(c.hco3,'mmol/l')]]:[])]],
     ['Leczenie przeciwkrzepliwe',[['Zastosowane',listed(c.treatment)],
       ...(has('treatment','HNF')?[['HNF: stężenie',c.hnfConcentration],['HNF: prędkość wlewu',unit(c.hnfRate,'ml/h')],['HNF: zakończenie wlewu',c.hnfOngoing?'trwa':showDate(c.hnfInfusionEnd)]]:[]),
       ...(has('treatment','HDCz')?[['HDCz: dawka',c.hdczDose],['HDCz: data ostatniej dawki',showDate(c.hdczLastDose)]]:[]),

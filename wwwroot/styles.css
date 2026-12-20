@@ -379,3 +379,6 @@ body.theme-shock .scai-table tbody tr:hover{background:#faf2f4}
 /* Attachment privacy notice (both forms) */
 .att-privacy{margin:0;padding:10px 12px;background:#fff7e6;border-left:3px solid #d97706;border-radius:4px;font-size:14px;line-height:1.45;color:#5b3a06}
 .att-privacy strong{display:block;margin-bottom:2px}
+
+/* Chemical formulas in labels (pO2, K+, HCO3-): keep line height steady */
+sub,sup{font-size:.72em;line-height:0}
